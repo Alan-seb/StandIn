@@ -26,9 +26,55 @@ enum Metrics {
     static let stopButtonSize: CGFloat = 88
     static let pageDotSize: CGFloat = 6
     static let pageDotSpacing: CGFloat = 6
+    static let settingsPullDistance: CGFloat = 24
+    static let grabberWidth: CGFloat = 44
+    static let grabberHeight: CGFloat = 5
+    static let swatchSize: CGFloat = 28
+    static let swatchRing: CGFloat = 2
+    static let hairline: CGFloat = 1
+    static let placeholderGlyph: CGFloat = 44
     static let batteryInset: CGFloat = 24
+    static let musicArtworkPixels = CGSize(width: 384, height: 384)
+    static let takeoverArtworkSide: CGFloat = 188
+    static let widgetArtworkSide: CGFloat = 94
+    static let takeoverSwipeDistance: CGFloat = 48
+    static let clockFaceInset: CGFloat = 66
+    static let clockVersionSwipe: CGFloat = 42
+    static let analogSizeRatio: CGFloat = 0.68
+    static let analogMajorTickRatio: CGFloat = 0.90
+    static let analogMinorTickRatio: CGFloat = 0.96
+    static let analogNumeralRatio: CGFloat = 0.77
+    static let analogHourRatio: CGFloat = 0.53
+    static let analogMinuteRatio: CGFloat = 0.72
+    static let analogSecondRatio: CGFloat = 0.85
+    static let analogHourWidth: CGFloat = 5
+    static let analogMinuteWidth: CGFloat = 3
+    static let solarArcWidthRatio: CGFloat = 0.72
+    static let solarArcHeightRatio: CGFloat = 0.40
+    static let floatHorizontalRatio: CGFloat = 0.10
+    static let floatVerticalRatio: CGFloat = 0.12
+    static let floatTextWidthRatio: CGFloat = 0.75
+    static let photoBlurRadius: CGFloat = 28
+    static let nextAlarmBottomInset: CGFloat = 52
+    static let photoOverlayBottomInset: CGFloat = 56
+    static let photoOverlayTrailingInset: CGFloat = 72
+    static let photoChromeGradientHeight: CGFloat = 96
     /// Vertical space reserved for page dots / battery chrome on the Widgets page.
     static let chromeHeight: CGFloat = 72
+
+    // MARK: - Smart Stack (DESIGN §13)
+
+    static let stackDotSize: CGFloat = 5
+    static let stackDotSpacing: CGFloat = 7
+    /// Vertical drag distance that counts as a stack swipe.
+    static let stackSwipeThreshold: CGFloat = 40
+    static let widgetRingDiameter: CGFloat = 132
+    static let widgetRingLineWidth: CGFloat = 10
+    static let widgetGlyph: CGFloat = 34
+    static let widgetTextScale: CGFloat = 0.5
+    static let widgetSparklineHeight: CGFloat = 34
+    static let widgetSparklineBarWidth: CGFloat = 6
+    static let widgetSparklineGap: CGFloat = 4
     /// Burn-in shift range: content moves within ±value points (ARCHITECTURE §3.6).
     static let pixelShiftRange: CGFloat = 3
 

@@ -83,10 +83,10 @@ New iOS 27.3-style extras: complications row (date, weather, next alarm), Calend
 | Token | Normal | Night |
 |---|---|---|
 | `bg` | `#000000` | `#000000` |
-| `primary` | user accent (default `#FFFFFF`) | `#FF3B30` at 70% |
-| `secondary` | white 55% | red 45% |
+| `primary` | user accent (default `#FFFFFF`), with lighter pink and purple text variants | red `#FF0000` |
+| `secondary` | white 60% | red 94% |
 | `accent options` | white, orange `#FF9F0A`, green `#30D158`, cyan `#64D2FF`, pink `#FF375F`, purple `#BF5AF2` | red only |
-| `warning` | `#FF9F0A` | `#FF3B30` |
+| `warning` | `#FF9F0A` | `#FF0000` |
 
 Night rule: **no blue or green light at all** — everything is tinted red, including photos (multiply overlay).
 
@@ -207,7 +207,7 @@ Now Playing     Timer            Stopwatch
 | Transition | Crossfade 1.0 s (none in Night/Sleeping) |
 | Fit | Fill, face-aware crop not required in v1; blurred-edge fit for portrait photos |
 | Overlay | Tap toggles a small time (bottom-right, 60% white) |
-| Night theme | Convert to grayscale → multiply with red `#FF3B30` at 30% brightness |
+| Night theme | Convert to grayscale → multiply with red `#FF0000` at 30% brightness |
 | Memory | Downsample to screen size; keep max 2 images in memory |
 | Battery guard hit | Auto-switch to Clock page, then Sleeping |
 

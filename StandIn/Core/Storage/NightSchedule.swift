@@ -2,6 +2,7 @@
 struct NightSchedule: Codable, Equatable, Sendable {
     enum Mode: String, Codable, CaseIterable, Identifiable, Sendable {
         case off
+        case always
         case sunsetSunrise
         case fixed
 
@@ -10,6 +11,7 @@ struct NightSchedule: Codable, Equatable, Sendable {
         var displayName: String {
             switch self {
             case .off: return "Off"
+            case .always: return "Always on"
             case .sunsetSunrise: return "Sunset to sunrise"
             case .fixed: return "Custom hours"
             }

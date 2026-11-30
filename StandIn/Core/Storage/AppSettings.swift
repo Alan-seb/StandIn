@@ -18,17 +18,24 @@ struct AppSettings: Codable, Equatable, Sendable {
     var autoOffMinutes: Int?
     var dimAfterSeconds: Int
     var nightSchedule: NightSchedule
+    var nightBrightness: Double
 
     var motionWake: Bool
     var requireFaceID: Bool
+    var haptics: Bool
 
     var lastPage: Int
     var lastFaceID: UUID?
 
     var photoIntervalSeconds: Int
+    var showsPhotoTime: Bool
     var pixelShiftEnabled: Bool
     var snoozeMinutes: Int
+    var alarms: [StandInAlarm]
+    var nowPlayingTakeover: Bool
     var hasCompletedOnboarding: Bool
+    /// Display brightness while Active. `nil` = follow the system brightness.
+    var preferredBrightness: Double?
 
     init(
         version: Int = AppSettings.schemaVersion,
@@ -39,14 +46,20 @@ struct AppSettings: Codable, Equatable, Sendable {
         autoOffMinutes: Int? = nil,
         dimAfterSeconds: Int = 120,
         nightSchedule: NightSchedule = .standard,
+        nightBrightness: Double = PowerLevels.night,
         motionWake: Bool = false,
         requireFaceID: Bool = false,
+        haptics: Bool = false,
         lastPage: Int = SettingsLimits.defaultPage,
         lastFaceID: UUID? = nil,
         photoIntervalSeconds: Int = 30,
+        showsPhotoTime: Bool = false,
         pixelShiftEnabled: Bool = true,
         snoozeMinutes: Int = 9,
-        hasCompletedOnboarding: Bool = false
+        alarms: [StandInAlarm] = [],
+        nowPlayingTakeover: Bool = false,
+        hasCompletedOnboarding: Bool = false,
+        preferredBrightness: Double? = nil
     ) {
         self.version = version
         self.clockFaces = clockFaces
@@ -56,14 +69,20 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.autoOffMinutes = autoOffMinutes
         self.dimAfterSeconds = dimAfterSeconds
         self.nightSchedule = nightSchedule
+        self.nightBrightness = nightBrightness
         self.motionWake = motionWake
         self.requireFaceID = requireFaceID
+        self.haptics = haptics
         self.lastPage = lastPage
         self.lastFaceID = lastFaceID
         self.photoIntervalSeconds = photoIntervalSeconds
+        self.showsPhotoTime = showsPhotoTime
         self.pixelShiftEnabled = pixelShiftEnabled
         self.snoozeMinutes = snoozeMinutes
+        self.alarms = alarms
+        self.nowPlayingTakeover = nowPlayingTakeover
         self.hasCompletedOnboarding = hasCompletedOnboarding
+        self.preferredBrightness = preferredBrightness
     }
 
     static let standard = AppSettings().normalized()
@@ -118,7 +137,12 @@ struct AppSettings: Codable, Equatable, Sendable {
         copy.lastPage = copy.lastPage.clamped(to: 0...(SettingsLimits.pageCount - 1))
         copy.photoIntervalSeconds = copy.photoIntervalSeconds.clamped(to: SettingsLimits.photoIntervalSeconds)
         copy.snoozeMinutes = copy.snoozeMinutes.clamped(to: SettingsLimits.snoozeMinutes)
+        copy.nightBrightness = min(max(copy.nightBrightness, SettingsLimits.nightBrightness.lowerBound), SettingsLimits.nightBrightness.upperBound)
         copy.nightSchedule = copy.nightSchedule.normalized()
+        if let brightness = copy.preferredBrightness {
+            let clamped = Swift.min(Swift.max(brightness, SettingsLimits.brightness.lowerBound), SettingsLimits.brightness.upperBound)
+            copy.preferredBrightness = clamped
+        }
 
         return copy
     }
@@ -129,6 +153,8 @@ struct AppSettings: Codable, Equatable, Sendable {
             result.append(defaultStacks[result.count])
         }
         for index in result.indices {
+            var seen = Set<WidgetKind>()
+            result[index].widgets = result[index].widgets.filter { seen.insert($0).inserted }
             if result[index].widgets.isEmpty {
                 result[index].widgets = defaultStacks[index].widgets
             }
@@ -153,13 +179,19 @@ struct AppSettings: Codable, Equatable, Sendable {
         autoOffMinutes = try container.decodeIfPresent(Int.self, forKey: .autoOffMinutes)
         dimAfterSeconds = try container.decodeIfPresent(Int.self, forKey: .dimAfterSeconds) ?? fallback.dimAfterSeconds
         nightSchedule = try container.decodeIfPresent(NightSchedule.self, forKey: .nightSchedule) ?? fallback.nightSchedule
+        nightBrightness = (try? container.decode(Double.self, forKey: .nightBrightness)) ?? PowerLevels.night
         motionWake = try container.decodeIfPresent(Bool.self, forKey: .motionWake) ?? fallback.motionWake
         requireFaceID = try container.decodeIfPresent(Bool.self, forKey: .requireFaceID) ?? fallback.requireFaceID
+        haptics = (try? container.decode(Bool.self, forKey: .haptics)) ?? false
         lastPage = try container.decodeIfPresent(Int.self, forKey: .lastPage) ?? fallback.lastPage
         lastFaceID = try container.decodeIfPresent(UUID.self, forKey: .lastFaceID)
         photoIntervalSeconds = try container.decodeIfPresent(Int.self, forKey: .photoIntervalSeconds) ?? fallback.photoIntervalSeconds
         pixelShiftEnabled = try container.decodeIfPresent(Bool.self, forKey: .pixelShiftEnabled) ?? fallback.pixelShiftEnabled
+        showsPhotoTime = try container.decodeIfPresent(Bool.self, forKey: .showsPhotoTime) ?? fallback.showsPhotoTime
         snoozeMinutes = try container.decodeIfPresent(Int.self, forKey: .snoozeMinutes) ?? fallback.snoozeMinutes
+        alarms = (try? container.decode([StandInAlarm].self, forKey: .alarms)) ?? []
+        nowPlayingTakeover = try container.decodeIfPresent(Bool.self, forKey: .nowPlayingTakeover) ?? false
         hasCompletedOnboarding = try container.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? fallback.hasCompletedOnboarding
+        preferredBrightness = try container.decodeIfPresent(Double.self, forKey: .preferredBrightness)
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Red-only palette for the Night power state (DESIGN §7, §8).
 ///
-/// Everything on screen is tinted `#FF3B30`; photos are dimmed with the same
+/// Everything on the display uses a red-only palette. Photos are dimmed with the same
 /// red multiply overlay so no blue or green light reaches the viewer.
 enum NightTheme {
     static let theme = Theme(

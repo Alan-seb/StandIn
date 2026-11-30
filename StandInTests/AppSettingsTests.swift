@@ -70,6 +70,32 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(decoded, settings)
     }
 
+    func testPreferredBrightnessDefaultsToFollowingTheSystem() {
+        XCTAssertNil(AppSettings.standard.preferredBrightness)
+    }
+
+    func testNormalizationClampsPreferredBrightness() {
+        var tooBright = AppSettings.standard
+        tooBright.preferredBrightness = 2.4
+        XCTAssertEqual(tooBright.normalized().preferredBrightness, SettingsLimits.brightness.upperBound)
+
+        var tooDim = AppSettings.standard
+        tooDim.preferredBrightness = 0
+        XCTAssertEqual(tooDim.normalized().preferredBrightness, SettingsLimits.brightness.lowerBound)
+    }
+
+    func testPreferredBrightnessSurvivesRoundTripAndAbsence() throws {
+        var settings = AppSettings.standard
+        settings.preferredBrightness = 0.42
+
+        let data = try JSONEncoder().encode(settings)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertEqual(decoded.preferredBrightness, 0.42)
+
+        let legacy = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"batteryGuardPercent":15}"#.utf8))
+        XCTAssertNil(legacy.preferredBrightness, "Older files follow system brightness")
+    }
+
     func testDecodingPartialJSONFallsBackToDefaults() throws {
         let json = #"{"batteryGuardPercent":15}"#
         let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
@@ -78,5 +104,6 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(decoded.stacks.count, 2)
         XCTAssertEqual(decoded.clockFaces.count, 5)
         XCTAssertEqual(decoded.photoIntervalSeconds, 30)
+        XCTAssertFalse(decoded.showsPhotoTime)
     }
 }

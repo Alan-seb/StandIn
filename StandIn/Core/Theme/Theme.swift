@@ -25,7 +25,7 @@ struct Theme: Equatable {
 
     /// Accent for a persisted `ColorToken`. Night mode only allows red light.
     func color(for token: ColorToken) -> Color {
-        isNight ? Self.nightTint : token.color
+        isNight ? Self.nightTint : token.readableColor
     }
 }
 
@@ -34,15 +34,19 @@ struct Theme: Equatable {
 extension Theme {
     /// Alpha tokens (DESIGN §7). Views use these names, never raw opacity values.
     enum Opacity {
-        static let secondary: Double = 0.55
-        static let nightPrimary: Double = 0.70
-        static let nightSecondary: Double = 0.45
+        static let secondary: Double = 0.60
+        static let nightPrimary: Double = 1
+        static let nightSecondary: Double = 0.94
         static let cardBorder: Double = 0.12
         static let nightCardBorder: Double = 0.18
         static let pageDotActive: Double = 0.85
         static let pageDotInactive: Double = 0.25
         static let photoOverlay: Double = 0.60
         static let photoTint: Double = 0.30
+        static let alarmPulseDim: Double = 0.65
+        static let photoChrome: Double = 0.55
+        static let guardBannerFill: Double = 0.15
+        static let guardBannerStroke: Double = 0.40
     }
 
     /// Palette literals from DESIGN §7 — the only place raw color values live.
@@ -55,7 +59,9 @@ extension Theme {
         static let pink = Color(red: 1.000, green: 0.216, blue: 0.373)
         static let purple = Color(red: 0.749, green: 0.353, blue: 0.949)
         static let warning = orange
-        static let nightTint = Color(red: 1.000, green: 0.231, blue: 0.188)
+        static let readablePink = Color(red: 1.000, green: 0.373, blue: 0.498)
+        static let readablePurple = Color(red: 0.787, green: 0.450, blue: 0.957)
+        static let nightTint = Color(red: 1, green: 0, blue: 0)
     }
 
     /// Shared red used by Night mode (DESIGN §7: no blue or green light).
@@ -65,10 +71,10 @@ extension Theme {
         Theme(
             appearance: .normal,
             background: Palette.background,
-            primary: token.color,
+            primary: token.readableColor,
             secondary: Palette.white.opacity(Opacity.secondary),
             warning: Palette.warning,
-            accent: token.color,
+            accent: token.readableColor,
             cardBorder: Palette.white.opacity(Opacity.cardBorder),
             photoTint: nil
         )

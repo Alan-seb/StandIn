@@ -17,4 +17,15 @@ enum FaceKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .float: return "Float"
         }
     }
+
+    /// SF Symbols used by the face picker and placeholders (DESIGN §19).
+    var systemImage: String {
+        switch self {
+        case .digital: return "textformat.123"
+        case .analog: return "clock"
+        case .world: return "globe"
+        case .solar: return "sun.horizon"
+        case .float: return "circle.dotted"
+        }
+    }
 }

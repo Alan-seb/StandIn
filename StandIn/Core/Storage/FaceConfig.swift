@@ -12,6 +12,24 @@ struct FaceConfig: Codable, Identifiable, Equatable, Sendable {
     /// `nil` follows the system 12/24-hour setting.
     var use24Hour: Bool?
     var complications: [Complication]
+    var worldCities: [WorldCity]?
+    var analogNumerals: Bool?
+    var floatSpeed: Double?
+
+    var cities: [WorldCity] {
+        var seen = Set<WorldCity>()
+        let selected = (worldCities ?? WorldCity.defaults).filter { seen.insert($0).inserted }
+        return selected.isEmpty ? WorldCity.defaults : Array(selected.prefix(WorldCity.limit))
+    }
+
+    var driftSpeed: Double { min(2, max(0.5, floatSpeed ?? 1)) }
+
+    func duplicated() -> FaceConfig {
+        var copy = self
+        copy.id = UUID()
+        copy.name += " copy"
+        return copy
+    }
 
     init(
         id: UUID = UUID(),

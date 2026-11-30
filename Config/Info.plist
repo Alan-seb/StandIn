@@ -24,6 +24,22 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>StandIn schedules and rings the alarms you create.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>StandIn shows and controls your Apple Music playback.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>StandIn shows your next events on the Calendar widget.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>StandIn uses Face ID to unlock your widgets, photos, and settings.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>StandIn uses your approximate location for local weather and to calculate sunrise and sunset on your device.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>StandIn uses motion to wake the display when you nudge your phone.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>StandIn displays photos from the albums you choose for your slideshow.</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -34,16 +50,16 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
+	<key>UIStatusBarHidden</key>
+	<true/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>UIStatusBarHidden</key>
-	<true/>
-	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<false/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
 </dict>
 </plist>

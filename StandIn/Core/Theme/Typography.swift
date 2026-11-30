@@ -7,11 +7,17 @@ enum Typography {
         .system(size: Metrics.clockDigitSize(forHeight: height), weight: .semibold, design: .rounded)
     }
 
-    static let dateLine = Font.system(size: 22, weight: .medium, design: .rounded)
+    static let dateLine = Font.system(.title3, design: .rounded).weight(.medium)
     static let widgetPrimary = Font.system(size: 56, weight: .semibold, design: .rounded)
-    static let widgetSecondary = Font.system(size: 18, weight: .regular, design: .rounded)
-    static let widgetCaption = Font.system(size: 15, weight: .medium, design: .rounded)
+    static let widgetIcon = Font.system(size: Metrics.widgetGlyph)
+    static let widgetDisplay = Font.system(size: 84, weight: .semibold, design: .rounded)
+    static let widgetSecondary = Font.system(.body, design: .rounded)
+    static let widgetCaption = Font.system(.subheadline, design: .rounded).weight(.medium)
+    static let widgetTitle = Font.system(.title3, design: .rounded).weight(.medium)
+    /// Ring digits: monospaced so a running timer does not jitter (DESIGN §13).
+    static let widgetDial = Font.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit()
     static let batteryText = Font.system(size: 14, weight: .medium, design: .rounded)
-    static let title = Font.system(size: 34, weight: .semibold, design: .rounded)
-    static let caption = Font.system(size: 13, weight: .regular, design: .rounded)
+    static let title = Font.system(.largeTitle, design: .rounded).weight(.semibold)
+    static let caption = Font.system(.footnote, design: .rounded)
+    static let footnote = Font.system(.caption, design: .rounded)
 }

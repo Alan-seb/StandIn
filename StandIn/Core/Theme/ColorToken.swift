@@ -25,6 +25,15 @@ enum ColorToken: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Text and controls use lighter variants where the swatch is below 7:1 on black.
+    var readableColor: Color {
+        switch self {
+        case .pink: return Theme.Palette.readablePink
+        case .purple: return Theme.Palette.readablePurple
+        default: return color
+        }
+    }
+
     /// Normal-mode color. Night mode overrides this with red (see `Theme.color(for:)`).
     var color: Color {
         switch self {
