@@ -9,10 +9,17 @@ struct AlarmSettingsSection: View {
             Stepper(
                 "Snooze: \(app.settings.snoozeMinutes) min", value: snooze, in: SettingsLimits.snoozeMinutes
             )
+            Toggle("Music controls", isOn: Binding(
+                get: { app.settings.musicControlsEnabled },
+                set: { enabled in
+                    app.updateSettings { $0.musicControlsEnabled = enabled }
+                    if enabled { Task { await app.nowPlaying.requestAccess() } }
+                }
+            ))
             Toggle("Now Playing widget", isOn: musicWidget)
                 .disabled(!hasWidget && !hasSpace)
             Toggle("Now Playing takeover", isOn: musicTakeover)
-            if app.nowPlaying.access == .denied && (hasWidget || app.settings.nowPlayingTakeover) {
+            if app.nowPlaying.access == .denied && (hasWidget || app.settings.nowPlayingTakeover || app.settings.musicControlsEnabled) {
                 Button("Allow Music access in Settings") { app.openPermissionSettings() }
             }
         }

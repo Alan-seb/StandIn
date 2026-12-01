@@ -1,5 +1,7 @@
 /// In-app widget kinds (DESIGN §6). System WidgetKit widgets cannot be embedded (D10).
 enum WidgetKind: String, Codable, CaseIterable, Identifiable, Sendable {
+    case clock
+    case monthCalendar
     case date
     case weather
     case calendar
@@ -12,6 +14,8 @@ enum WidgetKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
+        case .clock: return "Clock"
+        case .monthCalendar: return "Month calendar"
         case .date: return "Date"
         case .weather: return "Weather"
         case .calendar: return "Calendar"
@@ -25,6 +29,8 @@ enum WidgetKind: String, Codable, CaseIterable, Identifiable, Sendable {
     /// SF Symbols from DESIGN §19.
     var systemImage: String {
         switch self {
+        case .clock: return "clock"
+        case .monthCalendar: return "calendar"
         case .date: return "calendar"
         case .weather: return "cloud.sun.fill"
         case .calendar: return "calendar.badge.clock"

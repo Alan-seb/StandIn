@@ -6,7 +6,7 @@ import Foundation
 /// partial JSON file never blocks launch. Call `normalized()` after decoding or
 /// after any mutation — it repairs invariants (2 stacks, ≥1 face, clamped values).
 struct AppSettings: Codable, Equatable, Sendable {
-    static let schemaVersion = 1
+    static let schemaVersion = 2
 
     var version: Int
     var clockFaces: [FaceConfig]
@@ -32,6 +32,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var pixelShiftEnabled: Bool
     var snoozeMinutes: Int
     var alarms: [StandInAlarm]
+    var musicControlsEnabled: Bool
     var nowPlayingTakeover: Bool
     var hasCompletedOnboarding: Bool
     /// Display brightness while Active. `nil` = follow the system brightness.
@@ -57,6 +58,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         pixelShiftEnabled: Bool = true,
         snoozeMinutes: Int = 9,
         alarms: [StandInAlarm] = [],
+        musicControlsEnabled: Bool = false,
         nowPlayingTakeover: Bool = false,
         hasCompletedOnboarding: Bool = false,
         preferredBrightness: Double? = nil
@@ -80,6 +82,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.pixelShiftEnabled = pixelShiftEnabled
         self.snoozeMinutes = snoozeMinutes
         self.alarms = alarms
+        self.musicControlsEnabled = musicControlsEnabled
         self.nowPlayingTakeover = nowPlayingTakeover
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.preferredBrightness = preferredBrightness
@@ -104,8 +107,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Media Library permission that should be asked just-in-time.
     static var defaultStacks: [StackConfig] {
         [
-            StackConfig(widgets: [.date, .weather, .calendar], accent: .white),
-            StackConfig(widgets: [.battery, .timer, .stopwatch], accent: .orange)
+            StackConfig(widgets: [.date, .weather, .calendar, .clock, .timer, .stopwatch], accent: .white),
+            StackConfig(widgets: [.battery, .monthCalendar], accent: .orange)
         ]
     }
 
@@ -129,6 +132,19 @@ struct AppSettings: Codable, Equatable, Sendable {
             copy.lastFaceID = copy.clockFaces.first?.id
         }
 
+        if version < 2 {
+            if copy.stacks.map(\.widgets) == [[.date, .weather, .calendar], [.battery, .timer, .stopwatch]] {
+                for index in copy.stacks.indices {
+                    copy.stacks[index].widgets = Self.defaultStacks[index].widgets
+                }
+            } else if copy.stacks.count == 2 {
+                for (index, kind) in [WidgetKind.clock, .monthCalendar].enumerated() {
+                    if !copy.stacks.contains(where: { $0.widgets.contains(kind) }) {
+                        copy.stacks[index].widgets.append(kind)
+                    }
+                }
+            }
+        }
         copy.stacks = Self.normalizedStacks(copy.stacks)
 
         copy.batteryGuardPercent = copy.batteryGuardPercent.clamped(to: SettingsLimits.batteryGuard)
@@ -171,7 +187,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let fallback = AppSettings.standard
 
-        version = try container.decodeIfPresent(Int.self, forKey: .version) ?? fallback.version
+        version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
         clockFaces = try container.decodeIfPresent([FaceConfig].self, forKey: .clockFaces) ?? fallback.clockFaces
         stacks = try container.decodeIfPresent([StackConfig].self, forKey: .stacks) ?? fallback.stacks
         photoAlbumIds = try container.decodeIfPresent([String].self, forKey: .photoAlbumIds) ?? fallback.photoAlbumIds
@@ -190,6 +206,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         showsPhotoTime = try container.decodeIfPresent(Bool.self, forKey: .showsPhotoTime) ?? fallback.showsPhotoTime
         snoozeMinutes = try container.decodeIfPresent(Int.self, forKey: .snoozeMinutes) ?? fallback.snoozeMinutes
         alarms = (try? container.decode([StandInAlarm].self, forKey: .alarms)) ?? []
+        musicControlsEnabled = (try? container.decode(Bool.self, forKey: .musicControlsEnabled)) ?? false
         nowPlayingTakeover = try container.decodeIfPresent(Bool.self, forKey: .nowPlayingTakeover) ?? false
         hasCompletedOnboarding = try container.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? fallback.hasCompletedOnboarding
         preferredBrightness = try container.decodeIfPresent(Double.self, forKey: .preferredBrightness)

@@ -64,6 +64,9 @@ final class NowPlayingStore {
 
     func togglePlayback() { service.togglePlayback() }
     func skip(by step: Int) { service.skip(by: step) }
+    func currentPosition() -> TimeInterval { service.currentPosition() ?? playback.elapsed }
+    func toggleShuffle() { service.toggleShuffle() }
+    func toggleRepeat() { service.toggleRepeat() }
 
     private func received(_ update: MusicPlayback) {
         let wasPlaying = playback.isPlaying

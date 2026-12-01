@@ -1,346 +1,123 @@
-# StandIn — Design Spec
+# StandIn — UI design brief
 
-> **Status: complete for v1.** Sections 1–10 = foundations · 11–19 = screens, flows, metrics · 20–21 = phase map + done-checklist.
-> Companion docs: PRD.md (what) · ARCHITECTURE.md (how) · PHASES.md (when) · MEMORY.md (decisions).
+## Assignment
 
-## 1. Principles
-1. **Black first.** True black background; content glows on it.
-2. **Glanceable.** Readable from 1–2 m; one idea per screen.
-3. **Quiet.** No chrome, no nav bars, no labels unless needed.
-4. **Calm motion.** Crossfades only; nothing bounces.
+Design **StandIn**, a landscape iPhone app that turns the phone into an ambient desk or bedside display, even when it is unplugged. Deliver high-fidelity mobile screens, a reusable visual system, and a clickable prototype of the main flows. Use realistic sample content. Treat this brief as the complete product context for the design task.
 
-## 2. Screen map
+StandIn stays visible while the app is open in the foreground. Its three surfaces are **Widgets, Photos, and Clock**. Music opens from Widgets as a dedicated page and closes back to the same stacks. The user may be reading the display from across a desk, catching the time in the dark, or reaching over to stop an alarm without sitting up.
 
-```
-        swipe ←                      swipe →
- ┌────────────┐   ┌────────────┐   ┌────────────┐
- │  WIDGETS   │ ⇄ │   PHOTOS   │ ⇄ │   CLOCK    │
- │ [A] | [B]  │   │ full-bleed │   │  1 face    │
- │ stacks ↕   │   │ slideshow  │   │  swipe ↕   │
- └────────────┘   └────────────┘   │  = other   │
-                                   │  versions  │
-                                   └────────────┘
- Long-press anywhere = Edit mode · Tap = wake / toggle dim
- Page dots: tiny, bottom center, fade out after 3 s
-```
+### Visual direction
 
-## 3. Gesture map
-| Gesture | Action |
+Make it feel like a well-made desk clock. Give each screen one clear focal point, use generous black space, and let typography do most of the work. Build StandIn’s own identity around **a distinctive, highly legible numeral style and a restrained dial motif**. Carry that motif through the analog markers, Solar arc, battery gauge, and timer ring. Use iOS conventions for controls and sheets, and create original clock faces, layouts, and component details.
+
+Explore two treatments on just the Digital face first, then choose one and use it throughout. The preferred direction is **soft precision** with rounded, clearly differentiated digits, a medium-to-semibold weight, and compact supporting text. Compare it with a more geometric instrument style. Judge both at actual iPhone size and at a glance from one to two meters away. Keep gradients, glass effects, shadows, decorative labels, and persistent navigation out of ambient screens. Photography gets the full canvas on the Photos page.
+
+## Canvas and design tokens
+
+| Element | Direction |
 |---|---|
-| Swipe left / right | Change page |
-| Swipe up / down on Widgets | Move within that Smart Stack (pins for 10 min) |
-| Swipe up / down on Clock | Switch saved face version |
-| Tap | Wake from Dimmed/Sleeping; on Photos toggles time overlay |
-| Double tap | Toggle Night theme manually |
-| Long press | Edit mode (add / remove / reorder / customize) |
-| Pull down from top edge | Settings sheet |
+| Reference frame | **852 × 393 pt**, landscape iPhone. Show the recommended design at this size, then check a smaller landscape frame, e.g. **780 × 360 pt**, with the cutout on either side. Keep controls within the mirrored safe areas. Only the photo and black backgrounds extend to the edges. |
+| Layout | 8 pt spacing grid with 4 pt for fine alignment. Start with 24 pt clearance inside safe areas. Use equal square widget cards with a 44 pt Music hit target in the middle, 24 pt spacing on either side, a 20 pt internal inset, and roughly 28 pt corners. Let squares shrink with the available height. |
+| Normal theme | `#000000` ambient canvas, `#FFFFFF` primary, `#999999` secondary on black, and `#1F1F1F` for subtle decorative lines. Use one chosen accent per face or card. Keep bright pixels concentrated on content. |
+| Accent choices | White `#FFFFFF`, orange `#FF9F0A`, green `#30D158`, cyan `#64D2FF`, pink `#FF375F`, and purple `#BF5AF2`. Use lighter text variants for pink `#FF5F7F` and purple `#C973F4`. Show a check or ring on the selected swatch. |
+| Night theme | True black with **red only**. Use `#FF0000` for primary content and `#F00000` for secondary text on black. Red-tint photos and cover art after removing their original color. Controls, warning states, and any app-owned sheets also use red on black. Use weight, shape, and hierarchy to differentiate controls. |
+| Typography | SF Pro Rounded or an equivalent for display numerals, SF Pro or an equivalent for controls. Use tabular numerals for changing values and keep digits and punctuation distinct. Start near **156 pt** for the hero time (roughly 40% of frame height), **20–22 pt** for the date, **52–56 pt** for card values, and **14–18 pt** for supporting text. Preserve room for `12:59`, AM/PM, and localized strings. |
+| Icons and targets | Use a consistent family of simple, monochrome symbols. Touch targets are at least **44 × 44 pt**. The alarm Stop control is at least **88 × 88 pt**. Use text where a symbol alone would be ambiguous. |
 
-## 4. Layout (landscape, 16:9-ish, safe areas respected)
-```
-WIDGETS PAGE
-┌──────────────────────────────────────────┐
-│ ┌──────────────┐    ┌──────────────┐     │
-│ │   Stack A    │    │   Stack B    │     │
-│ │  (square)    │    │  (square)    │     │
-│ └──────────────┘    └──────────────┘     │
-│                  ● ○ ○          🔋 63%   │
-└──────────────────────────────────────────┘
+Use at least **7:1 contrast for normal-theme text** against its actual background, including overlays. Keep decorative lines separate from text and interactive boundaries. Support larger text in sheets and preserve the primary readout when supporting text must wrap. Provide accessible names and a logical reading order. Give gestures equivalent actions for VoiceOver. Annotate physical low-brightness and distance checks for later validation on an iPhone.
 
-CLOCK PAGE (Digital)
-┌──────────────────────────────────────────┐
-│                                          │
-│              10 : 42                     │
-│          Thu 19 Nov · ⏰ 6:30            │
-│                                  🔋 63%  │
-└──────────────────────────────────────────┘
-```
+## Navigation and controls
 
-## 5. Clock face catalog
-| Face | Look | Options |
-|---|---|---|
-| **Digital** | Huge rounded numerals, centered | color, seconds, date, 24h/12h |
-| **Analog** | Thin hands, minimal ticks, optional date window | color, ticks style, date |
-| **World** | 3–4 cities in a row, local time + day/night dot | cities, color |
-| **Solar** | Sun/moon arc across the screen, time on arc | day/night palette |
-| **Float** | Large digits slowly drifting (also acts as burn-in protection) | color, drift speed (off in Low Power) |
-
-New iOS 27.3-style extras: complications row (date, weather, next alarm), Calendar face, Weather face (stretch goals after Phase 6).
-
-## 6. Widget catalog (square, black card, one accent color)
-| Widget | Content | Tap |
-|---|---|---|
-| Date | Big day number + weekday | — |
-| Weather | Temp, icon, hi/lo, next hours | Cycle hourly / daily |
-| Calendar | Next 2 events, time-until | — |
-| Battery | % + ring + charging state | — |
-| Now Playing | Art, title, ▶︎/⏸ ⏭ | Controls |
-| Timer | Ring countdown, start/stop | Start / pause |
-| Stopwatch | Digits + lap | Start / lap |
-
-## 7. Design tokens
-
-**Colors**
-| Token | Normal | Night |
-|---|---|---|
-| `bg` | `#000000` | `#000000` |
-| `primary` | user accent (default `#FFFFFF`), with lighter pink and purple text variants | red `#FF0000` |
-| `secondary` | white 60% | red 94% |
-| `accent options` | white, orange `#FF9F0A`, green `#30D158`, cyan `#64D2FF`, pink `#FF375F`, purple `#BF5AF2` | red only |
-| `warning` | `#FF9F0A` | `#FF0000` |
-
-Night rule: **no blue or green light at all** — everything is tinted red, including photos (multiply overlay).
-
-**Typography** — SF Pro Rounded
-| Use | Size | Weight |
-|---|---|---|
-| Clock digits | 40% of screen height | Semibold |
-| Date line | 22 pt | Medium |
-| Widget primary | 56 pt | Semibold |
-| Widget secondary | 18 pt | Regular |
-| Battery text | 14 pt | Medium |
-
-**Spacing:** 8-pt grid · widget corner radius 28 · widget padding 20 · min touch target 44 pt.
-
-## 8. Brightness & motion rules
-| Power state | Brightness | Motion |
-|---|---|---|
-| Active | user slider | crossfade 0.4 s |
-| Dimmed | ~10% | crossfade only |
-| Night | ~3–5% | none |
-| Sleeping | minimum, all black | none |
-
-- Burn-in shifter: ±2–4 pt every ~3 min, animated over 2 s
-- Reduce Motion / Low Power → disable Float drift and seconds
-
-## 9. Empty & error states
-| Case | Show |
+| Context | Interaction |
 |---|---|
-| Location denied | Weather widget: "Enable location" + small gear |
-| Calendar denied | "Calendar access off" |
-| No photos selected | "Choose albums in Settings" |
-| No network | Last cached weather + small "offline" mark |
-| Battery ≤ guard | Dim banner "Sleeping soon" 30 s, then Sleeping |
+| Ambient display | Page order is **Widgets ↔ Photos ↔ Clock** with horizontal swipes. Start on Digital Clock on first launch and restore the last page and face on return. Show page dots briefly at bottom center after navigation. Keep a small battery indicator at bottom trailing and a subtle top-center settings grabber, each clear of the content and safe areas. |
+| Clock | Swipe vertically between saved face versions. Briefly show position along the trailing edge. Long-press to open the face editor. |
+| Widgets | Swipe vertically on either card to browse that stack only. The manually selected card stays pinned for 10 minutes. With Smart rotation enabled, a stack can otherwise surface relevant cards, such as a running timer. Long-press to open the stack editor. The five-bar symbol opens Music. |
+| Music | Close returns to the same two tiles. Up Next opens a selectable sample queue, and Back returns to the current playback view. |
+| Photos | A tap while awake shows or hides the time overlay. A tap while dimmed wakes first. |
+| Power and settings | Tap to wake from dim or sleep. Double-tap while awake to override Night mode for the session. Tap or pull down the top grabber to open Settings. Keep control taps distinct from page gestures. |
 
-## 10. Accessibility
-VoiceOver labels on all widgets · contrast ≥ 7:1 on normal theme · Night theme verified for legibility at 3% brightness · haptics off by default.
+## Core screens
 
----
+### Clock
 
-## 11. Face details (wireframes)
+Use **10:42**, **Thu, Nov 19**, and **63%** as the starting composition. The time should dominate. Place date, weather, and next alarm as optional supporting readouts, e.g. `28°` and `Alarm 6:30 AM`. Preserve the composition when any of those are hidden. Show the five faces as separate screens in a single visual family.
 
-```
-ANALOG                         WORLD                              SOLAR
-┌───────────────────┐   ┌──────────────────────────────┐   ┌──────────────────────────────┐
-│        12         │   │  BLR      LON      NYC      │   │         ·  ☀  ·              │
-│    ·   |   ·      │   │ 10:42    05:12    00:12     │   │      ·          ·            │
-│  9 ─── ● ─── 3    │   │  ☀ Thu   ☀ Thu    ☾ Thu     │   │   ·     10:42     ·          │
-│    ·   |   ·      │   │  +0h     -5.5h    -10.5h    │   │ ──────── horizon ────────    │
-│        6     [19] │   └──────────────────────────────┘   └──────────────────────────────┘
-└───────────────────┘
-FLOAT
-┌──────────────────────────────┐
-│     10                       │   digits drift slowly (≈1 pt/s),
-│          42                  │   bounce softly off safe margins,
-│                              │   paused in Low Power / Reduce Motion
-└──────────────────────────────┘
-```
-
-| Face | Key rules |
+| Face | Composition |
 |---|---|
-| Digital | Colon blinks once per second only if "seconds" on, otherwise static |
-| Analog | Hands update once per second (smooth sweep off by default → saves power); date window bottom-right |
-| World | Day/night dot per city; "+/-h" offset vs. local; max 4 cities |
-| Solar | Sun/moon position from the offline solar calculator; arc colors follow the Night theme |
-| Float | Doubles as burn-in protection; disables pixel shifter while active |
+| **Digital** | Center oversized numerals with a stable baseline and deliberate colon spacing. Place optional seconds and AM/PM at lower emphasis. Keep the clock clear with every combination of optional readouts. |
+| **Analog** | One generous dial, a readable difference between hour and minute hands, crisp hour markers, and optional numerals and date window. Detail the center pin and hand ends with the same restraint as the Digital face. |
+| **World** | Aligned columns for Bengaluru `10:42`, London `05:12`, and New York `00:12`. Support up to four cities with long names. Use a sun or moon symbol and a signed offset relative to local time so daylight and time differences can be read without color. |
+| **Solar** | A fine arc, a sun or moon marker, and a large time anchored below the arc’s crown. Place sunrise and sunset at opposite ends as a balanced pair. When location is unavailable, keep the time visible and show a compact location action or unavailable state. |
+| **Float** | One large reading in open black space. Show two positions on the design board to convey a slow drift within safe margins. Hold the time still in Low Power, Night, or Reduce Motion. |
 
-## 12. Face versions (multiple per face)
+### Widgets
 
-```mermaid
-flowchart TB
-    C[Clock page] -->|swipe ↑ / ↓| V[Next saved version]
-    C -->|long-press| E[Edit mode]
-    E --> A[Add face → pick of 5 types]
-    E --> D[Duplicate version]
-    E --> X[Delete version]
-    E --> O[Options: color · seconds · date · 24h]
-```
+Show **two independent Smart Stacks**, side by side. The baseline pairing is **Date + Battery**. Show alternate pairings with **Clock + Month calendar** and **Weather + Calendar** (upcoming events). Show Timer, Stopwatch, and Now Playing as component variants. The default left stack includes Clock, Timer, and Stopwatch alongside Date, Weather, and Upcoming events. The default right stack includes Battery and Month calendar. Give each square one prominent value or action and use a small stack position indicator. Layout secondary information so it stays clear of edge controls.
 
-- Vertical dots on the **right edge**, fade out after 3 s
-- Each version stores its own options (e.g. "Digital – orange – seconds" and "Digital – white – no seconds")
-- Minimum 1 version always remains; last-used version restored on launch
-- New-install default stack: Digital (white) · Analog · World · Solar · Float
-
-## 13. Widgets — layout detail
-
-```
-Date           Weather          Calendar          Battery
-┌────────┐     ┌────────┐       ┌────────┐        ┌────────┐
-│  THU   │     │ ☀ 28°  │       │ Next   │        │  ◜63%◝ │
-│   19   │     │ H31 L22│       │ 11:00  │        │ ring   │
-│  NOV   │     │ ▁▂▃▅▆  │       │ CS Lab │        │ ⚡/—   │
-└────────┘     └────────┘       │ in 18m │        └────────┘
-                                └────────┘
-Now Playing     Timer            Stopwatch
-┌────────┐     ┌────────┐       ┌────────┐
-│ [art]  │     │  ◜ring◝│       │ 01:23.4│
-│ Title  │     │  04:32 │       │ [Lap]  │
-│ ⏮ ▶︎ ⏭ │     │ [Pause]│       │ [Stop] │
-└────────┘     └────────┘       └────────┘
-```
-
-| Rule | Value |
+| Card | Sample content and hierarchy |
 |---|---|
-| Card | `#000` bg, 1-pt border white 12%, radius 28, padding 20 |
-| One accent color per card | taken from the stack's accent setting |
-| Max text per card | 1 primary + 2 secondary lines |
-| Stale data | Weather older than 3 h → show "updated 3h ago" in secondary |
-| Auto-rotate | Relevance engine moves the stack; manual swipe pins it 10 min |
-| Rotation animation | Crossfade 0.4 s (no sliding when Dimmed/Night) |
+| Clock | Large `10:42:16 AM`, then `Thu, Nov 19` and `Alarm 6:30 AM`. Seconds drop away in the reduced power and Night states. |
+| Month calendar | `November 2026` over seven localized weekday headings and the full date grid. Circle the 19th, dim earlier dates, and mark event days with dots, e.g. the 7th, 19th, and 24th. The grid remains usable before calendar access is granted. |
+| Date | Large `19`, with `Thursday` and `November` secondary. |
+| Battery | `63%` centered in a clear ring. Use a bolt and charging label when charging. |
+| Weather | `28°`, a condition symbol, `H 31° · L 22°`, and a compact hourly chart. Tap to switch between hourly and daily summaries. |
+| Calendar (upcoming events) | Show the next two events with title and time. Use synthetic events such as `11:00 · Studio review` and `14:30 · Reading group`. |
+| Timer | A countdown in a progress ring, e.g. `04:32`, with Start or Pause and Reset when paused. The default countdown is five minutes. |
+| Stopwatch | Tabular elapsed time, e.g. `01:23.4`, with Start/Stop and Lap as appropriate. |
+| Now Playing | Small album artwork, sample track and artist, and previous, play/pause, and next. Show a clear no-playback state. Apple Music controls are opt-in. |
 
-## 14. Photos page
+### Music
 
-| Item | Spec |
+Use a compact five-bar mark between the widget cards. Let the bars change height gently when Apple Music is playing in the Active state. Show fixed bars when paused, in Night, or with Reduce Motion enabled. Open and close with a short fade in Normal, and switch instantly in Night or with Reduce Motion.
+
+Inside Music, put circular artwork on the left within a ring of fine progress ticks. Put elapsed and remaining time below the dial. On the right, show the track title, artist, album, and a row of five controls. Order the controls **Shuffle, Previous, Play/Pause, Next, Repeat Track**. Use distinct selected states for Shuffle and Repeat, then place the volume control below. Keep Close visible in playing, queue, and opt-in states.
+
+The Music page uses the current playback from Apple’s Music app when authorized. Up Next is a separate, clearly labeled sample queue with five playable local clips. Selecting a row opens Sample Music for that track. Use **Daybreak**, **Still Water**, **Blue Hour**, **Quiet Orbit**, and **Afterglow** from the sample album **Desk Sessions**. Include the **Music controls are off** screen with **Enable Music controls** and **Try sample queue**, along with access denied and nothing playing. Night uses red-tinted artwork and monochrome red controls.
+
+### Photos
+
+Show a full-bleed landscape photo, a crop-safe treatment for portrait images using soft edge fill or black, and the same page in red-only Night mode. Use a quiet photographic subject with room for the clock. The optional time sits just above the bottom-trailing battery indicator with a dark local backing for contrast. It starts hidden. Use a one-second crossfade between slides in normal use. Albums are chosen in Settings and play in shuffled order. Include a black empty state with one action, **Choose albums**, and distinguish empty albums, photo access denied, and limited access via **Allowed Photos**.
+
+## Interruptions and controls
+
+| Screen | Design requirement |
 |---|---|
-| Source | User-picked albums (PhotoKit) |
-| Order | Shuffle, no repeat until album exhausted |
-| Interval | Default 30 s (options: 10 s · 30 s · 1 min · 5 min) |
-| Transition | Crossfade 1.0 s (none in Night/Sleeping) |
-| Fit | Fill, face-aware crop not required in v1; blurred-edge fit for portrait photos |
-| Overlay | Tap toggles a small time (bottom-right, 60% white) |
-| Night theme | Convert to grayscale → multiply with red `#FF0000` at 30% brightness |
-| Memory | Downsample to screen size; keep max 2 images in memory |
-| Battery guard hit | Auto-switch to Clock page, then Sleeping |
+| **Alarm ringing** | Full-screen view with `6:30 AM` and `Wake up`. Make **Stop** the largest and clearest target with one-tap activation. Show **Snooze 9 min** as a separate control. The snooze value is configurable. Keep Night red only and avoid flashing. |
+| **Timer takeover** | Put the countdown in a large progress ring with Pause/Resume and Cancel. A separate close action hides the view while the timer continues. Show running and paused variants. |
+| **Now Playing takeover** | Artwork beside title and artist, with spaced playback controls and Dismiss. This view is opt-in. Takeover priority is Alarm, Timer, then Now Playing. |
+| **Settings** | Native-style dark sheet with grouped sections. Display covers brightness, face options, and pixel shift. Power and Night cover dim delay, Battery Guard, auto-off, Night schedule, and Night brightness. Photos covers albums, interval, and time overlay. Alarms & Timers covers one-time alarms, snooze, Music controls, and the independent Now Playing widget and takeover options. Privacy and Accessibility covers device authentication, motion wake, and haptics. Include links to the face and stack editors and to Shortcuts setup help. |
+| **Face editor** | List saved versions with the active face clearly marked. Show add, duplicate, delete, and per-face options such as accent, time format, seconds, complications, and city selection where relevant. Keep at least one saved face. |
+| **Stack editor** | Enter the left or right stack, then add, remove, reorder, choose an accent, or toggle Smart rotation. Keep at least one card per stack. Both editors have a visible Done action and close after 30 seconds of inactivity. |
+| **First run** | At most three skippable steps. Introduce StandIn, show how to prop the phone in landscape and use low brightness, and optionally explain the Charger Is Disconnected shortcut. Ask for access when the related feature is used. Keep iOS permission and authentication dialogs system-owned. |
 
-## 15. Takeover cards (full-screen)
+## States to design
 
-```
-TIMER                       ALARM                       NOW PLAYING
-┌──────────────────┐   ┌──────────────────┐   ┌──────────────────────┐
-│     ◜  ring ◝    │   │     6:30         │   │ [ album art ]  Title │
-│      04:32       │   │   "Wake up"      │   │                Artist│
-│ [Pause] [Cancel] │   │ [Snooze]  [Stop] │   │   ⏮    ▶︎/⏸    ⏭   │
-└──────────────────┘   └──────────────────┘   └──────────────────────┘
-```
-
-| Card | Appears when | Leaves when |
-|---|---|---|
-| Timer | Timer starts from widget or is running with < 60 s left | Finished/cancelled; or tap ✕ (timer keeps running) |
-| Alarm | Alarm fires | Stop pressed (Snooze = 9 min, configurable) |
-| Now Playing | Playback starts (optional setting) | 10 s after pause, or swipe down |
-
-- Alarm **Stop** button is the largest target (≥ 88 pt) and has no confirmation
-- Night theme: red only, no flashing; ringing is shown with a slow pulse (0.5 Hz) unless Reduce Motion is on
-- Takeovers wake the screen from Dimmed/Sleeping to the dimmed level, not full brightness
-
-## 16. Edit mode (long-press)
-
-```
-┌──────────────────────────────────────────┐
-│ [Done]                         Edit      │
-│ ┌──────────────┐    ┌──────────────┐     │
-│ │ ⊖        ⠿   │    │ ⊖        ⠿   │     │
-│ │   Weather    │    │   Calendar   │     │
-│ │   ▸ 4 items  │    │   ▸ 3 items  │     │
-│ └──────────────┘    └──────────────┘     │
-│   [ ＋ Add widget ]   [ Accent: ● ]       │
-└──────────────────────────────────────────┘
-```
-
-| Action | How |
+| State | What the user sees |
 |---|---|
-| Remove widget | ⊖ on a stack item (opens list, tap ⊖) |
-| Reorder | Drag ⠿ handle in the stack list |
-| Add | ＋ → sheet with the 7 widgets, tap to add |
-| Accent color | Row of 6 swatches |
-| Exit | Done, or 30 s of no touch |
+| Active, Dimmed, Night, Sleeping | Active is the normal presentation. Dimmed keeps the existing layout at reduced brightness. Night uses the red-only theme at very low brightness. Sleeping is a completely black canvas with an accessible tap-to-wake action. Keep transitions short and still by default in Night or with Reduce Motion enabled. |
+| Battery Guard | Show one calm warning during the 30-second grace period, e.g. `Battery low. Display sleeps in 30 seconds unless you plug in.` If on Photos, return to Clock before sleep. The guard is suspended while charging. |
+| Weather and Calendar access | Show a concise permission reason and one action to enable access. Separate a denied state from no upcoming events or no forecast. Weather may show cached readings tagged Offline or with their age if location access is still granted. |
+| Private content locked | Replace private content with a black **Private display** state and one **Unlock** action. Device authentication can use Face ID or the device passcode. Photos, widgets, Settings, and private readouts or playback are gated. Clock and alarm controls stay available. |
 
-Edit mode uses a faint 2-pt outline pulse (no jiggle, in line with "calm motion").
+The experience runs inside the foreground app. Any system alarm or notification UI belongs to iOS. Use in-app widgets, local albums, and sample data in the prototype. Shortcuts can request to open StandIn on unplug, subject to the phone’s lock state.
 
-## 17. Settings sheet (pull down from top edge)
+## Deliverables and review
 
-```mermaid
-flowchart LR
-    S[Settings] --> D[Display]
-    S --> P[Power]
-    S --> N[Night]
-    S --> PH[Photos]
-    S --> AL[Alarms & Timers]
-    S --> PR[Privacy]
-    S --> AB[About]
-    D --> D1[Brightness · 24h/12h · seconds · pixel shift]
-    P --> P1[Dim after · Battery Guard · Auto-off]
-    N --> N1[Auto sunset→sunrise · manual · intensity]
-    PH --> PH1[Albums · interval · overlay]
-    AL --> AL1[Snooze length · now-playing takeover]
-    PR --> PR1[Face ID gate · motion wake · location]
-```
+1. **Design board.** Start with Digital in Normal and Night, Widgets in its baseline pairing, Photos, and Alarm ringing. Carry the chosen direction through the remaining faces, widget variants, sheets, editors, and state variants. Present the app screens at landscape size with compact notes alongside them.
+2. **Reusable components.** Include theme variables, type and spacing styles, clock readout, widget shell, ring gauge, overlay chrome, buttons, settings rows, and permission or empty states. Use responsive constraints or Auto Layout, if available. Identify the typography and color styles needed for native SwiftUI implementation.
+3. **Prototype.** Connect first launch to Clock, Clock ↔ Photos ↔ Widgets, vertical face and stack browsing, Settings and its editors, Music open/close, sample track selection, and an Alarm takeover with Stop and Snooze. Show entry points for Night mode and sleep/wake. Where the tool cannot model a gesture, provide an equivalent prototype action or annotate the interaction outside the device frame.
+4. **Review at actual size.** Check the hierarchy at a glance, a smaller phone in both landscape orientations, long city/track names, larger text in Settings, and red-only Night variants. Confirm that optional readouts can disappear cleanly, controls remain reachable, and the alarm can be stopped with one clear tap.
 
-| Setting | Default |
+
+### Design board examples for the new screens
+
+| Frame | Example composition |
 |---|---|
-| Dim after | 2 min (to ~10%) |
-| Battery Guard | 20% |
-| Auto-off timer | Off (options 1 · 2 · 4 · 8 h) |
-| Night mode | Auto, sunset → sunrise |
-| Pixel shift | On |
-| Seconds | Off |
-| Clock 12/24 h | Follow system |
-| Photo interval | 30 s |
-| Snooze | 9 min |
-| Motion wake | Off |
-| Face ID gate | Off |
-| Haptics | Off |
-
-Settings sheet is the **only** place with standard iOS list styling; it respects system Dark Mode and is excluded from burn-in shifting.
-
-## 18. First-run & permissions
-
-```mermaid
-flowchart LR
-    W[1 Welcome<br/>what StandIn does] --> H[2 How to use<br/>keep app open · landscape · prop phone]
-    H --> T[3 Optional tip<br/>Shortcut: Charger off → open StandIn]
-    T --> C[Clock page]
-    C -. first use of widget .-> L[Ask Location / Calendar / Music<br/>just-in-time]
-```
-
-- Max **3 onboarding screens**, skippable, black background, one sentence each
-- Permissions are requested **only when a widget needs them**, with a one-line reason; denial shows the empty states from §9
-- Battery tip shown once: "Lower battery use: keep brightness low and use the Clock page."
-
-## 19. Layout metrics (landscape)
-
-| Item | Rule |
-|---|---|
-| Reference size | iPhone 15, 852 × 393 pt |
-| Orientations | Landscape left **and** right; UI mirrors safe areas |
-| Safe area | Respect notch / Dynamic Island side; extra 24 pt outer margin |
-| Widget side | `min(height − 72, (width − safeLR − 24) / 2)` → ≈ 300 pt on reference |
-| Widget gap | 24 pt |
-| Page dots | 6 pt, bottom center (pages) · right edge (face versions) |
-| Battery label | Bottom-right, 24 pt inset, 14 pt text |
-| Clock numerals | `clamp(40% of height, 120, 190 pt)` |
-| Pixel shifter | Applies to every page except Settings |
-
-**App icon:** black rounded square, thin white clock-hand "L" pair (hour + minute) with a small dot; no gradient. **Launch screen:** pure black (no logo) so the app opens instantly into the clock.
-
-**SF Symbols:** `battery.100`, `bolt.fill`, `cloud.sun.fill`, `calendar`, `timer`, `stopwatch`, `music.note`, `alarm`, `minus.circle.fill`, `plus.circle.fill`, `line.3.horizontal`.
-
-## 20. Design → phase map
-
-| Phase | Design sections to implement |
-|---|---|
-| 0 Setup | §7 tokens, §19 metrics |
-| 1 Clock MVP | §1–4, §5 (Digital), §8 |
-| 2 Power Engine | §8, §9 (battery), Night theme in §7 |
-| 3 Widgets | §6, §13, §9 |
-| 4 Photos | §14 |
-| 5 Alarms + Takeovers | §15 |
-| 6 Customization | §5, §11, §12, §16, §17, §18 |
-| 7 Polish | §10, §19 icon/launch, final verification below |
-
-## 21. Design done-checklist
-- [ ] Every page readable at 3% brightness in Night theme (no blue/green light)
-- [ ] All taps reachable with one thumb; targets ≥ 44 pt (Stop alarm ≥ 88 pt)
-- [ ] No animation other than crossfade, dim fade, pixel shift, ring/pulse
-- [ ] All empty/denied states from §9 implemented
-- [ ] Both landscape orientations tested on notch and Dynamic Island devices
-- [ ] VoiceOver reads every widget as a single sentence ("Weather, 28 degrees, sunny")
+| Widgets · Clock + month · Normal | Left: `10:42:16 AM`, `Thu, Nov 19`, and `Alarm 6:30 AM`. Center: five-bar Music button. Right: November 2026 with Sun through Sat headings, today on the 19th, and dots on the 7th, 19th, and 24th. |
+| Widgets · Clock + month · Night | Same layout on black in red only. Time shows `10:42 AM` and the five bars hold still. |
+| Music · Playing and paused | Circular album image, marked dial, elapsed `1:18`, remaining `−2:42`, `Morning Light` by `River House` from `First Light`, transport row, volume, Up Next, and Close. Pause changes the primary control to Play. |
+| Music · Night and Reduce Motion | Render the player and queue in red on black for Night. Show the same layout in Normal with Reduce Motion and instant navigation. |
+| Music · Up Next | Five labeled rows from Desk Sessions with the current sample marked and each row selectable. |
+| Music · Controls off | Explain what enabling the controls does, offer the sample queue, and keep Close available. |
+| Stack editors | Left list: Date, Weather, Calendar, Clock, Timer, Stopwatch. Right list: Battery, Month calendar. Show the corresponding choices in the Add widget menu when absent. |

@@ -5,11 +5,13 @@ import Observation
 @Observable
 final class CalendarStore {
     private(set) var access: CalendarAccess
+    private(set) var eventDays: Set<Date> = []
     private(set) var events: [CalendarEvent] = []
 
     private let service: CalendarServicing
     private let now: () -> Date
     private var active = false
+    private var includesMonth = false
     private var isRequestingAccess = false
     private var deadlineTask: Task<Void, Never>?
 
@@ -20,14 +22,16 @@ final class CalendarStore {
         service.onChange = { [weak self] in self?.refresh() }
     }
 
-    func setActive(_ active: Bool) {
-        guard self.active != active else { return }
+    func setActive(_ active: Bool, includesMonth: Bool = false) {
+        guard self.active != active || self.includesMonth != includesMonth else { return }
         self.active = active
+        self.includesMonth = includesMonth
         if active {
             refresh()
         } else {
             deadlineTask?.cancel()
             deadlineTask = nil
+            eventDays = []
         }
     }
 
@@ -45,6 +49,12 @@ final class CalendarStore {
         let date = now()
         access = service.access
         events = access == .granted ? service.upcomingEvents(limit: 2, now: date) : []
+        let calendar = Calendar.current
+        if access == .granted, includesMonth, let month = calendar.dateInterval(of: .month, for: date) {
+            eventDays = service.eventDays(in: month, calendar: calendar)
+        } else {
+            eventDays = []
+        }
         guard access == .granted else { return }
 
         let midnight = Calendar.current.dateInterval(of: .day, for: date)?.end

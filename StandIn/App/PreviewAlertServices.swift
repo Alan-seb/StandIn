@@ -31,7 +31,8 @@ final class PreviewNowPlaying: NowPlayingServicing {
     var access = MusicAccess.authorized
     var onChange: ((MusicPlayback) -> Void)?
     var playback = MusicPlayback(
-        track: MusicTrack(title: "Daybreak", artist: "Preview Track", artwork: nil), isPlaying: false
+        track: MusicTrack(title: "Morning Light", artist: "River House", album: "First Light", duration: 240, artwork: nil),
+        isPlaying: false, elapsed: 78
     )
 
     func requestAccess() async { access = .authorized }

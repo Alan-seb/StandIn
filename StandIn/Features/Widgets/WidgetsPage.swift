@@ -7,7 +7,8 @@ struct WidgetsPage: View {
         GeometryReader { geometry in
             let side = Metrics.widgetSide(for: geometry.size, safeAreaInsets: geometry.safeAreaInsets)
             HStack(spacing: Metrics.widgetGap) {
-                ForEach(app.settings.stacks) { stack in
+                ForEach(Array(app.settings.stacks.enumerated()), id: \.element.id) { index, stack in
+                    if index == 1 { MusicLauncher() }
                     SmartStack(stack: stack, side: side)
                 }
             }
@@ -21,5 +22,22 @@ struct WidgetsPage: View {
 #Preview("Smart Stacks") {
     RootView()
         .environment(AppState.preview(settings: AppSettings(lastPage: 0)))
+}
+#Preview("Clock and month tiles", traits: .landscapeLeft) {
+    RootView()
+        .environment(AppState.preview(settings: tilePreviewSettings))
+}
+
+#Preview("Clock and month tiles · Night", traits: .landscapeLeft) {
+    RootView()
+        .environment(AppState.preview(settings: tilePreviewSettings, nightMode: .always))
+}
+
+@MainActor
+private var tilePreviewSettings: AppSettings {
+    AppSettings(
+        stacks: [StackConfig(widgets: [.clock]), StackConfig(widgets: [.monthCalendar], accent: .orange)],
+        lastPage: SettingsLimits.widgetPage
+    )
 }
 #endif

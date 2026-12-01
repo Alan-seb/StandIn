@@ -14,6 +14,11 @@ protocol CalendarServicing: AnyObject {
     var onChange: (() -> Void)? { get set }
     func requestAccess() async -> CalendarAccess
     func upcomingEvents(limit: Int, now: Date) -> [CalendarEvent]
+    func eventDays(in month: DateInterval, calendar: Calendar) -> Set<Date>
+}
+
+extension CalendarServicing {
+    func eventDays(in month: DateInterval, calendar: Calendar) -> Set<Date> { [] }
 }
 
 @MainActor
@@ -50,6 +55,23 @@ final class CalendarService: CalendarServicing {
         // iOS 17+ full-access request; denial is a normal, silent outcome.
         _ = try? await store.requestFullAccessToEvents()
         return access
+    }
+
+    func eventDays(in month: DateInterval, calendar: Calendar) -> Set<Date> {
+        guard access == .granted else { return [] }
+        let predicate = store.predicateForEvents(withStart: month.start, end: month.end, calendars: nil)
+        let events = store.events(matching: predicate).filter { $0.status != .canceled }
+        var days = Set<Date>()
+        for event in events {
+            let end = min(event.endDate, month.end)
+            var day = calendar.startOfDay(for: max(event.startDate, month.start))
+            while day < end {
+                days.insert(day)
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day), next > day else { break }
+                day = next
+            }
+        }
+        return days
     }
 
     func upcomingEvents(limit: Int, now: Date) -> [CalendarEvent] {

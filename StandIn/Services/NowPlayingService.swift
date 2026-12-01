@@ -8,12 +8,17 @@ enum MusicAccess: Equatable {
 struct MusicTrack {
     let title: String
     let artist: String
+    var album = ""
+    var duration: TimeInterval = 0
     let artwork: UIImage?
 }
 
 struct MusicPlayback {
     var track: MusicTrack?
     var isPlaying: Bool
+    var elapsed: TimeInterval = 0
+    var shuffle = false
+    var repeatTrack = false
 }
 
 @MainActor
@@ -25,6 +30,15 @@ protocol NowPlayingServicing: AnyObject {
     func stopObserving()
     func togglePlayback()
     func skip(by step: Int)
+    func currentPosition() -> TimeInterval?
+    func toggleShuffle()
+    func toggleRepeat()
+}
+
+extension NowPlayingServicing {
+    func currentPosition() -> TimeInterval? { nil }
+    func toggleShuffle() {}
+    func toggleRepeat() {}
 }
 
 @MainActor
@@ -84,6 +98,24 @@ final class NowPlayingService: NowPlayingServicing {
         if step < 0 { player.skipToPreviousItem() } else { player.skipToNextItem() }
     }
 
+    func currentPosition() -> TimeInterval? {
+        guard access == .authorized else { return nil }
+        let elapsed = player.currentPlaybackTime
+        return elapsed.isFinite && elapsed >= 0 ? elapsed : nil
+    }
+
+    func toggleShuffle() {
+        guard access == .authorized else { return }
+        player.shuffleMode = player.shuffleMode == .songs || player.shuffleMode == .albums ? .off : .songs
+        publish()
+    }
+
+    func toggleRepeat() {
+        guard access == .authorized else { return }
+        player.repeatMode = player.repeatMode == .one ? .none : .one
+        publish()
+    }
+
     private func publish() {
         guard access == .authorized else {
             onChange?(MusicPlayback(isPlaying: false))
@@ -95,8 +127,15 @@ final class NowPlayingService: NowPlayingServicing {
             artwork = item?.artwork?.image(at: Metrics.musicArtworkPixels)
         }
         let track = item.map {
-            MusicTrack(title: $0.title ?? "Unknown track", artist: $0.artist ?? "", artwork: artwork)
+            MusicTrack(
+                title: $0.title ?? "Unknown track", artist: $0.artist ?? "",
+                album: $0.albumTitle ?? "", duration: $0.playbackDuration, artwork: artwork
+            )
         }
-        onChange?(MusicPlayback(track: track, isPlaying: player.playbackState == .playing))
+        onChange?(MusicPlayback(
+            track: track, isPlaying: player.playbackState == .playing, elapsed: currentPosition() ?? 0,
+            shuffle: player.shuffleMode == .songs || player.shuffleMode == .albums,
+            repeatTrack: player.repeatMode == .one
+        ))
     }
 }

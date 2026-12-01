@@ -25,10 +25,15 @@ struct RootView: View {
                 TakeoverView(takeover: takeover)
             } else if !app.settings.hasCompletedOnboarding {
                 WelcomeView { app.updateSettings { $0.hasCompletedOnboarding = true } }
+            } else if app.isMusicExpanded && !app.privateContentIsLocked {
+                MusicPage()
+                    .transition(.opacity)
             } else {
                 awakeContent
             }
         }
+        .animation(reduceMotion || app.theme.isNight || app.power.isLowPowerMode ? nil :
+            .easeInOut(duration: Motion.widgetCrossfade), value: app.isMusicExpanded)
         .environment(\.theme, app.theme)
         .preferredColorScheme(.dark)
         .statusBarHidden(true)

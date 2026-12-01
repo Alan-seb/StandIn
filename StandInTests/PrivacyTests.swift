@@ -29,3 +29,4 @@ final class PrivacyTests: XCTestCase {
         XCTAssertFalse(detector.register(x: 0.61, y: 0, z: 0.80))
     }
 }
+

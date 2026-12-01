@@ -8,6 +8,10 @@ final class PreviewCalendarService: CalendarServicing {
 
     func requestAccess() async -> CalendarAccess { access }
 
+    func eventDays(in month: DateInterval, calendar: Calendar) -> Set<Date> {
+        Set([6, 18, 23].compactMap { calendar.date(byAdding: .day, value: $0, to: month.start) })
+    }
+
     func upcomingEvents(limit: Int, now: Date) -> [CalendarEvent] {
         let meeting = CalendarEvent(
             id: "preview-meeting", title: "Project review",

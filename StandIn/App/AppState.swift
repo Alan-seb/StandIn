@@ -22,6 +22,7 @@ final class AppState {
     let nowPlaying: NowPlayingStore
     let privacy: PrivacyStore
 
+    private(set) var isMusicExpanded = false
     private(set) var page: Int
     private(set) var faceID: UUID
     private(set) var showsPageDots = true
@@ -41,7 +42,8 @@ final class AppState {
     var clockIsVisible: Bool { power.isRunning && !power.isSleeping && page == SettingsLimits.defaultPage &&
         settings.hasCompletedOnboarding && !settingsArePresented && takeover == nil }
     var widgetsAreVisible: Bool { power.isRunning && !power.isSleeping && page == SettingsLimits.widgetPage &&
-        settings.hasCompletedOnboarding && !privateContentIsLocked }
+        settings.hasCompletedOnboarding && !privateContentIsLocked && !isMusicExpanded &&
+        !settingsArePresented && takeover == nil }
     var showsFaceDots: Bool { showsPageDots && page == SettingsLimits.defaultPage }
     var canDriftClock: Bool { clockIsVisible && selectedFace.kind == .float && power.showsSeconds }
     var photosAreVisible: Bool {
@@ -175,6 +177,7 @@ final class AppState {
             stop()
         case .background:
             privacy.lock()
+            if privateContentIsLocked { isMusicExpanded = false }
             stop()
         @unknown default:
             break
@@ -210,6 +213,12 @@ final class AppState {
         pageChanged(to: SettingsLimits.defaultPage)
     }
 
+    func setMusicExpanded(_ expanded: Bool) {
+        guard !expanded || widgetsAreVisible else { return }
+        isMusicExpanded = expanded
+        updatePageActivity()
+    }
+
     func selectPage(_ page: Int) {
         pageChanged(to: page)
     }
@@ -219,6 +228,7 @@ final class AppState {
         let clamped = pageInRange == SettingsLimits.photosPage && power.isGuardWarningActive
             ? SettingsLimits.defaultPage : pageInRange
         guard clamped != page else { return }
+        isMusicExpanded = false
         page = clamped
         settingsStore.update { $0.lastPage = clamped }
         requestLocationIfNeeded()
@@ -371,7 +381,10 @@ final class AppState {
         timer.setCanTick(power.isRunning && !power.isSleeping)
         nowPlaying.setSleeping(power.isSleeping)
         nowPlaying.configure(
-            enabled: !privateContentIsLocked && (settings.nowPlayingTakeover || widgets.contains(.nowPlaying)),
+            enabled: !privateContentIsLocked && (
+                settings.nowPlayingTakeover || widgets.contains(.nowPlaying) ||
+                (settings.musicControlsEnabled && page == SettingsLimits.widgetPage)
+            ),
             takeoverEnabled: settings.nowPlayingTakeover,
             foreground: power.isRunning && (!power.isSleeping || settings.nowPlayingTakeover)
         )
@@ -381,7 +394,8 @@ final class AppState {
             (power.state == .dimmed || power.isSleeping)) { [weak self] in
                 self?.power.wakeForMotion()
         }
-        calendar.setActive(widgetsAreVisible && widgets.contains(.calendar))
+        let includesMonth = widgetsAreVisible && widgets.contains(.monthCalendar)
+        calendar.setActive(includesMonth || (widgetsAreVisible && widgets.contains(.calendar)), includesMonth: includesMonth)
         photos.configure(
             active: photosAreVisible, albumIDs: settings.photoAlbumIds, interval: settings.photoIntervalSeconds
         )
@@ -389,6 +403,7 @@ final class AppState {
 
     private func powerStateChanged(_ state: PowerState) {
         if state == .sleeping {
+            isMusicExpanded = false
             pageDotsTask?.cancel()
             pageDotsTask = nil
             showsPageDots = false
@@ -438,11 +453,10 @@ final class AppState {
 
 #if DEBUG
 extension AppState {
-    /// In-memory state for previews; Night mode is off so no permission prompt is
-    /// triggered just by opening a canvas.
-    static func preview(settings: AppSettings = .standard) -> AppState {
+    /// Preview fixtures avoid requesting device permissions.
+    static func preview(settings: AppSettings = .standard, nightMode: NightSchedule.Mode = .off) -> AppState {
         var draft = settings
-        draft.nightSchedule.mode = .off
+        draft.nightSchedule.mode = nightMode
         draft.hasCompletedOnboarding = true
         return AppState(
             settingsStore: SettingsStore.preview(draft),

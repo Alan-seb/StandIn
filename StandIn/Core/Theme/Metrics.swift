@@ -19,6 +19,8 @@ enum Metrics {
 
     /// Outer margin on top of the safe area (DESIGN §19).
     static let outerMargin: CGFloat = 24
+    static let musicLauncherWidth: CGFloat = 44
+    static let musicTickCount = 60
     static let widgetGap: CGFloat = 24
     static let widgetCornerRadius: CGFloat = 28
     static let widgetPadding: CGFloat = 20
@@ -82,7 +84,7 @@ enum Metrics {
     static func widgetSide(for size: CGSize, safeAreaInsets: EdgeInsets) -> CGFloat {
         let usableWidth = size.width - safeAreaInsets.leading - safeAreaInsets.trailing - outerMargin * 2
         let byHeight = size.height - chromeHeight
-        let byWidth = (usableWidth - widgetGap) / 2
+        let byWidth = (usableWidth - musicLauncherWidth - widgetGap * 2) / 2
         return max(0, min(byHeight, byWidth))
     }
 

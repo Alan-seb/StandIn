@@ -10,6 +10,8 @@ struct WidgetContent: View {
     var body: some View {
         Group {
             switch kind {
+            case .clock: ClockWidget(date: date)
+            case .monthCalendar: MonthCalendarWidget(date: date)
             case .date: DateWidget(date: date)
             case .weather: WeatherWidget(date: date)
             case .calendar: CalendarWidget(date: date)

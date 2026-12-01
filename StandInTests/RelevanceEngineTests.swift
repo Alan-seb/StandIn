@@ -16,8 +16,8 @@ final class RelevanceEngineTests: XCTestCase {
 
         XCTAssertEqual(selection(in: stacks[0], rotation: rotation, context: quiet), .date)
         XCTAssertEqual(selection(in: stacks[1], rotation: rotation, context: quiet), .battery)
-        XCTAssertEqual(selection(in: stacks[0], rotation: rotation, context: relevant), .calendar)
-        XCTAssertEqual(selection(in: stacks[1], rotation: rotation, context: relevant), .timer)
+        XCTAssertEqual(selection(in: stacks[0], rotation: rotation, context: relevant), .timer)
+        XCTAssertEqual(selection(in: stacks[1], rotation: rotation, context: relevant), .battery)
     }
 
     func testMorningWeatherWinsWhenCalendarEventIsMoreThanAnHourAway() {
@@ -30,11 +30,11 @@ final class RelevanceEngineTests: XCTestCase {
     }
 
     func testPausedOrExpiredTimerLosesPriority() {
-        let stack = AppSettings.defaultStacks[1]
+        let stack = AppSettings.defaultStacks[0]
         let paused = WidgetContext(now: morning, timerRemaining: 120)
         let elapsed = WidgetContext(now: morning, timerRunning: true)
-        XCTAssertEqual(selection(in: stack, rotation: WidgetRotation(), context: paused), .battery)
-        XCTAssertEqual(selection(in: stack, rotation: WidgetRotation(), context: elapsed), .battery)
+        XCTAssertEqual(selection(in: stack, rotation: WidgetRotation(), context: paused), .date)
+        XCTAssertEqual(selection(in: stack, rotation: WidgetRotation(), context: elapsed), .date)
     }
 
     func testManualPinExpiresAtTenMinutes() {

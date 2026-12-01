@@ -9,7 +9,7 @@ enum RelevanceEngine {
     static func baseScore(for kind: WidgetKind) -> Int {
         switch kind {
         case .date, .battery: return 10
-        case .weather, .calendar, .timer, .stopwatch: return 5
+        case .weather, .calendar, .timer, .stopwatch, .clock, .monthCalendar: return 5
         case .nowPlaying: return 0
         }
     }
@@ -33,7 +33,7 @@ enum RelevanceEngine {
             }
         case .battery:
             if let level = context.batteryLevel, level <= 0.30 { score += 10 }
-        case .date, .stopwatch:
+        case .date, .stopwatch, .clock, .monthCalendar:
             break
         }
         return score
