@@ -52,4 +52,4 @@ A simulator can check layout and state transitions. Measure battery drain, low-b
 4. Run an **eight-hour unplugged** Clock session starting with sufficient charge above Battery Guard. Record whether the display stayed awake and whether the session ended normally, slept through Battery Guard, or crashed. Check device reports in Device Hub for crashes.
 5. Run Photos separately for two hours and monitor memory and leaks in Instruments. The target is **under 150 MB**. Check both landscape orientations on notch and Dynamic Island devices, and read the main display in Night mode at minimum brightness.
 
-The current results and outstanding device checks are tracked in [MEMORY.md](docs/MEMORY.md).
+
