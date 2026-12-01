@@ -2,6 +2,17 @@
 
 StandIn is a landscape desk and nightstand display for iPhone. It stays awake while the app is foregrounded, including while the phone is unplugged. Swipe horizontally between Clock, Photos, and Widgets.
 
+## Screenshots
+
+<p align="center">
+  <img src="Out_Images/IMG_8485.PNG" alt="StandIn clock display" width="48%" />
+  <img src="Out_Images/IMG_8484.PNG" alt="StandIn widget display" width="48%" />
+</p>
+<p align="center">
+  <img src="Out_Images/IMG_8483.PNG" alt="StandIn music player" width="48%" />
+  <img src="Out_Images/IMG_8482.PNG" alt="StandIn settings screen" width="48%" />
+</p>
+
 ## Run in Xcode
 
 1. Open [StandIn.xcodeproj](StandIn.xcodeproj) in Xcode. The project targets iOS 17 and later and was verified with Xcode 27.
