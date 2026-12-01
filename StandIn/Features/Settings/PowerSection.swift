@@ -33,6 +33,7 @@ struct PowerSection: View {
                 Text("Low Power Mode is on: brightness is capped and seconds are hidden.")
             }
         }
+        .listRowBackground(theme.rowFill)
 
         Section("Night mode") {
             Picker("Night mode", selection: nightModeBinding) {
@@ -72,8 +73,8 @@ struct PowerSection: View {
             if app.power.nightOverride != nil {
                 Button("Return to Night schedule") { app.power.clearNightOverride() }
             }
-            Toggle("Pixel shift", isOn: pixelShiftBinding)
         }
+        .listRowBackground(theme.rowFill)
     }
 
     // MARK: - Bindings
@@ -127,12 +128,6 @@ struct PowerSection: View {
         )
     }
 
-    private var pixelShiftBinding: Binding<Bool> {
-        Binding(
-            get: { app.settings.pixelShiftEnabled },
-            set: { value in app.updateSettings { $0.pixelShiftEnabled = value } }
-        )
-    }
 
     // MARK: - Formatting
 

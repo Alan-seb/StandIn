@@ -15,6 +15,29 @@ struct WeatherSnapshot: Codable, Equatable, Sendable {
     /// "°C" or "°F", used for display and VoiceOver.
     var unitSymbol: String
     var fetchedAt: Date
+    /// Optional so forecasts cached by earlier releases remain readable.
+    var daily: [ForecastDay]? = nil
+    var hourOffsets: [Int]? = nil
+
+    struct ForecastDay: Codable, Equatable, Sendable {
+        let localDate: String
+        let high: Double
+        let low: Double
+        let weatherCode: Int?
+
+        var weekday: String {
+            let fields = localDate.split(separator: "-").compactMap { Int($0) }
+            guard fields.count == 3 else { return localDate }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .gmt
+            guard let day = calendar.date(from: DateComponents(year: fields[0], month: fields[1], day: fields[2])) else {
+                return localDate
+            }
+            var format = Date.FormatStyle.dateTime.weekday(.abbreviated)
+            format.timeZone = .gmt
+            return day.formatted(format)
+        }
+    }
 
     var condition: WeatherCondition {
         WeatherCondition(code: weatherCode)

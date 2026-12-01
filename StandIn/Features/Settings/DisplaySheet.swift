@@ -14,6 +14,7 @@ enum SettingsDestination: String, Identifiable {
 struct DisplaySheet: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
+    private var sheetTheme: Theme { .resolved(appearance: app.theme.appearance, accent: .orange) }
     var destination: SettingsDestination = .display
 
     var body: some View {
@@ -27,12 +28,12 @@ struct DisplaySheet: View {
                         PhotoSettingsSection()
                         AlarmSettingsSection()
                         PrivacySection()
-                        Section("Customize") {
-                            NavigationLink("Edit widget stacks") { StackList() }
-                            NavigationLink("Open when unplugged") { ShortcutHelp() }
+                        Section("Shortcuts") {
+                            NavigationLink("Open on Charger Disconnect") { ShortcutHelp().modifier(SettingsDone()) }
                         }
+                        .listRowBackground(sheetTheme.rowFill)
                     }
-                    .navigationTitle("Display")
+                    .navigationTitle("Settings")
                 case .photoAlbums:
                     AlbumPicker()
                 case .faces:
@@ -41,17 +42,18 @@ struct DisplaySheet: View {
                     StackList()
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .scrollContentBackground(.hidden)
+            .background(sheetTheme.background)
+            .foregroundStyle(sheetTheme.primary)
+            .modifier(SettingsDone())
         }
         .modifier(EditTimeout(enabled: destination.isEditor))
-        .environment(\.theme, app.theme)
-        .tint(app.theme.accent)
+        .presentationBackground(sheetTheme.background)
+        .environment(\.settingsSheetDone, { dismiss() })
+        .environment(\.theme, sheetTheme)
+        .tint(sheetTheme.accent)
         .preferredColorScheme(.dark)
+        .colorMultiply(sheetTheme.isNight ? Theme.nightTint : .white)
     }
 }
 

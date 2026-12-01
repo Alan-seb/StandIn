@@ -4,6 +4,7 @@ import Foundation
 enum Motion {
     /// Smart Stack widget change: crossfade when motion is enabled (DESIGN §13).
     static let widgetCrossfade: Double = 0.4
-    static let alarmPulseHalfPeriod: Double = 1
+    static let chromeFade: Double = 0.5
+    static let musicReveal: Double = 0.42
     static let photoCrossfade: Double = 1
 }

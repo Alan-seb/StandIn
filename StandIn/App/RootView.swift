@@ -25,15 +25,22 @@ struct RootView: View {
                 TakeoverView(takeover: takeover)
             } else if !app.settings.hasCompletedOnboarding {
                 WelcomeView { app.updateSettings { $0.hasCompletedOnboarding = true } }
-            } else if app.isMusicExpanded && !app.privateContentIsLocked {
-                MusicPage()
-                    .transition(.opacity)
             } else {
-                awakeContent
+                ZStack {
+                    awakeContent
+                        .allowsHitTesting(!musicIsPresented)
+                        .accessibilityHidden(musicIsPresented)
+                    if musicIsPresented {
+                        MusicPage()
+                            .environment(\.theme, .resolved(appearance: app.theme.appearance, accent: .white))
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                            .transition(allowsMusicMotion ? .musicReveal : .identity)
+                            .zIndex(1)
+                    }
+                }
             }
         }
-        .animation(reduceMotion || app.theme.isNight || app.power.isLowPowerMode ? nil :
-            .easeInOut(duration: Motion.widgetCrossfade), value: app.isMusicExpanded)
+        .animation(allowsMusicMotion ? .easeInOut(duration: Motion.musicReveal) : nil, value: musicIsPresented)
         .environment(\.theme, app.theme)
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
@@ -69,6 +76,12 @@ struct RootView: View {
         }
     }
 
+    private var musicIsPresented: Bool { app.isMusicExpanded && !app.privateContentIsLocked }
+
+    private var allowsMusicMotion: Bool {
+        !reduceMotion && !app.theme.isNight && !app.power.isLowPowerMode
+    }
+
     private var awakeContent: some View {
         ZStack {
             RootPager { showSettings(.photoAlbums) }
@@ -94,7 +107,7 @@ struct RootView: View {
             }
             .padding(.vertical, Metrics.Spacing.small)
 
-            BatteryIndicator()
+            BatteryIndicator(onPhoto: app.photosAreVisible && app.photos.frame != nil)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(Metrics.batteryInset)
         }
@@ -112,11 +125,11 @@ struct RootView: View {
 
     /// Sleeping is pure black: no content, no chrome, no timers (ARCHITECTURE §3).
     private var sleepingContent: some View {
-        theme.background
-            .ignoresSafeArea()
-            .contentShape(Rectangle())
-            .onTapGesture { app.handleTap() }
-            .accessibilityLabel("Screen asleep. Tap to wake.")
+        Button { app.handleTap() } label: {
+            theme.background.ignoresSafeArea().contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Screen asleep. Tap to wake.")
     }
 }
 

@@ -5,7 +5,8 @@ struct AccentPicker: View {
     @Binding var selection: ColorToken
 
     var body: some View {
-        HStack(spacing: Metrics.Spacing.small) {
+        ScrollView(.horizontal) {
+            HStack(spacing: Metrics.Spacing.tight) {
             ForEach(ColorToken.allCases) { token in
                 Button {
                     selection = token
@@ -14,6 +15,9 @@ struct AccentPicker: View {
                         .fill(theme.isNight ? theme.accent : token.color)
                         .frame(width: Metrics.swatchSize, height: Metrics.swatchSize)
                         .overlay {
+                            if theme.isNight {
+                                Circle().strokeBorder(theme.accentFill, lineWidth: Metrics.hairline)
+                            }
                             if selection == token {
                                 Circle().stroke(theme.primary, lineWidth: Metrics.swatchRing)
                                     .padding(-Metrics.Spacing.tight)
@@ -26,6 +30,8 @@ struct AccentPicker: View {
                 .accessibilityLabel(token.displayName)
                 .accessibilityAddTraits(selection == token ? .isSelected : [])
             }
+            }
         }
+        .scrollIndicators(.hidden)
     }
 }

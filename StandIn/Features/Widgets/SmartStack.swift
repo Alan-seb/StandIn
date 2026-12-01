@@ -7,6 +7,7 @@ struct SmartStack: View {
 
     let stack: StackConfig
     let side: CGFloat
+    let railEdge: HorizontalAlignment
 
     var body: some View {
         if app.widgetsAreVisible {
@@ -29,27 +30,23 @@ struct SmartStack: View {
 
     private func card(index: Int, date: Date) -> some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.widgetCornerRadius)
-        return ZStack(alignment: .trailing) {
-            WidgetContent(kind: stack.widgets[index], date: date)
-                .id(index)
-                .transition(.opacity)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(Metrics.widgetPadding)
-                .animation(allowsAnimation ? .easeInOut(duration: Motion.widgetCrossfade) : nil, value: index)
-
-            VStack(spacing: Metrics.stackDotSpacing) {
-                ForEach(stack.widgets.indices, id: \.self) { dot in
-                    Circle()
-                        .fill(theme.accent.opacity(dot == index ? Theme.Opacity.pageDotActive : Theme.Opacity.pageDotInactive))
-                        .frame(width: Metrics.stackDotSize, height: Metrics.stackDotSize)
+        return WidgetContent(kind: stack.widgets[index], date: date, side: side)
+            .id(index)
+            .transition(.opacity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(Metrics.widgetPadding)
+            .animation(allowsAnimation ? .easeInOut(duration: Motion.widgetCrossfade) : nil, value: index)
+            .frame(width: side, height: side)
+            .background(theme.background, in: shape)
+            .overlay { shape.strokeBorder(theme.cardBorder, lineWidth: Metrics.hairline).allowsHitTesting(false) }
+            .overlay(alignment: Alignment(horizontal: railEdge, vertical: .center)) {
+                PositionRail(count: stack.widgets.count, selected: index)
+                .alignmentGuide(railEdge) { dimensions in
+                    railEdge == .leading ? dimensions.width + Metrics.Spacing.small : -Metrics.Spacing.small
                 }
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
             }
-            .padding(.trailing, Metrics.Spacing.small)
-            .accessibilityHidden(true)
-        }
-        .frame(width: side, height: side)
-        .background(theme.background, in: shape)
-        .overlay { shape.strokeBorder(theme.cardBorder, lineWidth: Metrics.hairline).allowsHitTesting(false) }
         .contentShape(shape)
         .simultaneousGesture(
             DragGesture(minimumDistance: Metrics.stackSwipeThreshold)

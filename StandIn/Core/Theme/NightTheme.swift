@@ -12,7 +12,8 @@ enum NightTheme {
         secondary: Theme.nightTint.opacity(Theme.Opacity.nightSecondary),
         warning: Theme.nightTint,
         accent: Theme.nightTint,
-        cardBorder: Theme.nightTint.opacity(Theme.Opacity.nightCardBorder),
+        accentFill: Theme.nightTint,
+        cardBorder: Color(red: 42.0 / 255, green: 0, blue: 0),
         photoTint: Theme.nightTint
     )
 }

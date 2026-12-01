@@ -5,19 +5,20 @@ struct PageDots: View {
     let isVisible: Bool
 
     @Environment(AppState.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: Metrics.pageDotSpacing) {
             ForEach(0..<app.pageCount, id: \.self) { index in
                 Circle()
-                    .fill(theme.primary)
-                    .opacity(index == app.page ? Theme.Opacity.pageDotActive : Theme.Opacity.pageDotInactive)
+                    .fill(index == app.page ? theme.ink : theme.railInactive)
                     .frame(width: Metrics.pageDotSize, height: Metrics.pageDotSize)
             }
         }
         .opacity(isVisible ? 1 : 0)
-        .animation(.easeOut(duration: 0.6), value: isVisible)
+        .animation(theme.isNight || reduceMotion || app.power.isLowPowerMode ? nil :
+                   .easeOut(duration: Motion.chromeFade), value: isVisible)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

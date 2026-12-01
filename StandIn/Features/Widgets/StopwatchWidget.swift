@@ -20,25 +20,54 @@ struct StopwatchWidget: View {
         let stopwatch = app.stopwatch
         let time = DurationFormatting.stopwatch(stopwatch.elapsed(at: date))
 
-        return VStack(spacing: Metrics.Spacing.small) {
-            Text(time)
-                .font(Typography.widgetPrimary.monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(Metrics.widgetTextScale)
-                .accessibilityLabel("Stopwatch, \(time)")
-            if let lap = stopwatch.laps.last {
-                Text("Lap \(stopwatch.laps.count) · \(DurationFormatting.stopwatch(lap))")
-                    .font(Typography.widgetCaption)
+        let elapsed = stopwatch.elapsed(at: date)
+        let last = stopwatch.laps.last ?? 0
+        let previous = stopwatch.laps.dropLast().last ?? 0
+
+        return VStack(alignment: .leading, spacing: Metrics.Spacing.small) {
+            Text("Stopwatch")
+                .font(Typography.widgetCaption)
+                .foregroundStyle(theme.secondary)
+
+            let fields = time.split(separator: ".", maxSplits: 1)
+            if fields.count == 2 {
+                Text("\(Text(fields[0]).foregroundColor(theme.ink))\(Text("." + fields[1]).foregroundColor(theme.accent))")
+                    .font(Typography.cardReadout)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Metrics.widgetTextScale)
+                    .accessibilityLabel("Stopwatch, \(time)")
+            }
+            if !stopwatch.laps.isEmpty {
+                if stopwatch.isRunning {
+                    lap(stopwatch.laps.count + 1, time: elapsed - last)
+                }
+                lap(stopwatch.laps.count, time: last - previous)
                     .foregroundStyle(theme.secondary)
             }
-            HStack(spacing: Metrics.Spacing.medium) {
-                DisplayButton(stopwatch.isRunning ? "Lap" : "Start") { app.startOrLapStopwatch(at: .now) }
-                if stopwatch.isRunning || stopwatch.accumulated > 0 {
-                    DisplayButton(stopwatch.isRunning ? "Stop" : "Reset") { app.stopOrResetStopwatch(at: .now) }
+            Spacer(minLength: 0)
+
+            HStack(spacing: Metrics.Spacing.small) {
+                InstrumentButton(stopwatch.isRunning ? "Lap" : "Reset") {
+                    if stopwatch.isRunning { app.startOrLapStopwatch(at: .now) }
+                    else { app.stopOrResetStopwatch(at: .now) }
+                }
+                .disabled(!stopwatch.isRunning && stopwatch.accumulated == 0)
+                Spacer(minLength: 0)
+                InstrumentButton(stopwatch.isRunning ? "Stop" : "Start", style: .accent) {
+                    if stopwatch.isRunning { app.stopOrResetStopwatch(at: .now) }
+                    else { app.startOrLapStopwatch(at: .now) }
                 }
             }
-            .font(Typography.widgetSecondary)
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private func lap(_ index: Int, time: TimeInterval) -> some View {
+        HStack {
+            Text("Lap \(index)")
+            Spacer()
+            Text(DurationFormatting.stopwatch(time)).monospacedDigit()
+        }
+        .font(Typography.widgetCaption)
     }
 }

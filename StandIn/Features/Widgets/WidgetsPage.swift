@@ -8,11 +8,12 @@ struct WidgetsPage: View {
             let side = Metrics.widgetSide(for: geometry.size, safeAreaInsets: geometry.safeAreaInsets)
             HStack(spacing: Metrics.widgetGap) {
                 ForEach(Array(app.settings.stacks.enumerated()), id: \.element.id) { index, stack in
-                    if index == 1 { MusicLauncher() }
-                    SmartStack(stack: stack, side: side)
+                    SmartStack(stack: stack, side: side, railEdge: index == 0 ? .leading : .trailing)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay { MusicLauncher() }
+            .offset(y: -Metrics.stackLift)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }

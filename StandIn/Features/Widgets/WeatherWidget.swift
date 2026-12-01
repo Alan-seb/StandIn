@@ -23,7 +23,7 @@ struct WeatherWidget: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(summary(reading))
-            .accessibilityHint(showsHourly ? "Shows today's forecast" : "Shows the hourly forecast")
+            .accessibilityHint(showsHourly ? "Shows the daily forecast" : "Shows the hourly forecast")
         } else if app.weather.status == .loading {
             WidgetMessage(icon: WidgetKind.weather.systemImage, title: "Weather", detail: "Loading local forecast…")
         } else if app.weather.status == .failed {
@@ -37,36 +37,62 @@ struct WeatherWidget: View {
     }
 
     private func forecast(_ reading: WeatherSnapshot) -> some View {
-        VStack(spacing: Metrics.Spacing.small) {
-            HStack(spacing: Metrics.Spacing.small) {
-                Image(systemName: reading.condition.symbolName(isDay: reading.isDay))
-                    .symbolRenderingMode(.monochrome)
-                    .font(Typography.widgetIcon)
+        let status = cacheStatus(reading)
+        let hours = Array(reading.hourly.prefix(4))
+        let offsets = reading.hourOffsets ?? Array(1...6)
+        return VStack(alignment: .leading, spacing: Metrics.Spacing.small) {
+            HStack {
+                Text("Local weather")
+                Spacer()
+                if let status {
+                    Text(status)
+                        .lineLimit(1)
+                        .minimumScaleFactor(Metrics.widgetTextScale)
+                } else {
+                    Image(systemName: reading.condition.symbolName(isDay: reading.isDay))
+                        .font(Typography.widgetTitle)
+                        .foregroundStyle(theme.ink)
+                }
+            }
+            .font(Typography.widgetCaption)
+            .foregroundStyle(theme.secondary)
+
+            HStack(alignment: .center, spacing: Metrics.Spacing.small) {
                 Text(WeatherSnapshot.degrees(reading.temperature))
-                    .font(Typography.widgetPrimary)
+                    .font(Typography.cardReadout)
+                VStack(alignment: .leading, spacing: Metrics.Spacing.tight) {
+                    Text(reading.condition.label).fontWeight(.semibold)
+                    Text("H \(WeatherSnapshot.degrees(reading.high)) · L \(WeatherSnapshot.degrees(reading.low))")
+                        .foregroundStyle(theme.secondary)
+                }
+                .font(Typography.widgetCaption.monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.widgetTextScale)
             }
+            .foregroundStyle(theme.ink)
 
-            if showsHourly && !reading.hourly.isEmpty {
-                WeatherSparkline(temperatures: reading.hourly)
+            Spacer(minLength: 0)
+            if showsHourly && !hours.isEmpty {
+                WeatherSparkline(
+                    temperatures: [reading.temperature] + hours,
+                    labels: ["Now"] + offsets.prefix(hours.count).map { "+\($0)h" }
+                )
+            } else if let days = reading.daily, !days.isEmpty {
+                WeatherDailyRows(forecast: days, date: date)
             } else {
-                Text(reading.condition.label)
-                    .font(Typography.widgetSecondary)
+                Text("Daily forecast unavailable")
+                    .font(Typography.widgetCaption)
+                    .foregroundStyle(theme.secondary)
             }
-
-            Text(forecastDetail(reading))
-                .font(Typography.widgetCaption)
-                .foregroundStyle(theme.secondary)
-                .lineLimit(2)
         }
     }
 
-    private func forecastDetail(_ reading: WeatherSnapshot) -> String {
-        let range = "H \(WeatherSnapshot.degrees(reading.high)) · L \(WeatherSnapshot.degrees(reading.low))"
+    private func cacheStatus(_ reading: WeatherSnapshot) -> String? {
         if reading.isStale(at: date) {
-            let status = app.weather.isOffline ? "Offline · " : ""
-            return "\(range)\n\(status)\(RelativeTime.updated(reading.fetchedAt, from: date))"
+            let age = RelativeTime.updated(reading.fetchedAt, from: date)
+            return app.weather.isOffline ? "Offline · " + age : age
         }
-        return app.weather.isOffline ? "\(range)\nOffline" : range
+        return app.weather.isOffline ? "Offline" : nil
     }
 
     private func summary(_ reading: WeatherSnapshot) -> String {
@@ -77,6 +103,11 @@ struct WeatherWidget: View {
         if reading.isStale(at: date) { status.append(RelativeTime.updated(reading.fetchedAt, from: date)) }
         let hourly = reading.hourly.map(WeatherSnapshot.degrees).joined(separator: ", ")
         if showsHourly && !hourly.isEmpty { status.append("hourly temperatures \(hourly)") }
+        if !showsHourly {
+            for day in reading.daily ?? [] {
+                status.append("\(day.weekday), high \(WeatherSnapshot.degrees(day.high)), low \(WeatherSnapshot.degrees(day.low))")
+            }
+        }
         return (["Weather, \(WeatherSnapshot.degrees(reading.temperature)) \(unit), \(reading.condition.label), \(range)"] + status)
             .joined(separator: ", ")
     }

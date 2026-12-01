@@ -7,8 +7,10 @@ enum Typography {
         .system(size: Metrics.clockDigitSize(forHeight: height), weight: .semibold, design: .rounded)
     }
 
-    static let dateLine = Font.system(.title3, design: .rounded).weight(.medium)
-    static let widgetPrimary = Font.system(size: 56, weight: .semibold, design: .rounded)
+    static let dateLine = Font.system(.title3).weight(.semibold)
+    static let takeoverTime = Font.system(size: 128, weight: .semibold, design: .rounded).monospacedDigit()
+    static let cardReadout = Font.system(size: 54, weight: .semibold, design: .rounded).monospacedDigit()
+    static let widgetPrimary = Font.system(size: 54, weight: .semibold, design: .rounded)
     static let widgetIcon = Font.system(size: Metrics.widgetGlyph)
     static let widgetDisplay = Font.system(size: 84, weight: .semibold, design: .rounded)
     static let widgetSecondary = Font.system(.body, design: .rounded)

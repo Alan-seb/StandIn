@@ -2,40 +2,56 @@ import SwiftUI
 
 struct FaceOptions: View {
     @Environment(AppState.self) private var app
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
     let faceID: UUID
 
     var body: some View {
         if let face = app.settings.clockFaces.first(where: { $0.id == faceID }) {
             Form {
-                Section("Version") {
-                    TextField("Name", text: binding(\.name, fallback: face.name))
-                    if faceID != app.faceID {
-                        Button("Use this face") { app.selectFace(faceID) }
+                Section {
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            FaceThumbnail(face: face, width: 180)
+                            useFaceButton
+                        }
+                        VStack(alignment: .leading) {
+                            FaceThumbnail(face: face, width: 150)
+                            useFaceButton
+                        }
                     }
+                    TextField("Name", text: binding(\.name, fallback: face.name))
+                }
+                .listRowBackground(theme.rowFill)
+
+                Section("Accent") {
                     AccentPicker(selection: binding(\.color, fallback: face.color))
                 }
+                .listRowBackground(theme.rowFill)
 
-                Section("Options") {
+                Section("Time") {
                     if face.kind != .analog {
                         Picker("Hour format", selection: binding(\.use24Hour, fallback: face.use24Hour)) {
                             Text("System").tag(Bool?.none)
                             Text("12-hour").tag(Bool?.some(false))
                             Text("24-hour").tag(Bool?.some(true))
                         }
+                        .pickerStyle(.segmented)
                     }
                     if face.kind == .digital || face.kind == .analog {
                         Toggle("Show seconds", isOn: binding(\.showSeconds, fallback: face.showSeconds))
-                        Toggle("Show date", isOn: binding(\.showDate, fallback: face.showDate))
                     }
                     if face.kind == .analog {
                         Toggle("Show numerals", isOn: Binding(
                             get: { currentFace?.analogNumerals ?? true },
                             set: { value in app.updateFace(faceID) { $0.analogNumerals = value } }
                         ))
+                        Toggle("Date Window", isOn: Binding(
+                            get: { currentFace?.displaysAnalogDateWindow ?? false },
+                            set: { value in app.updateFace(faceID) { $0.analogDateWindow = value } }
+                        ))
                     }
                     if face.kind == .world {
-                        NavigationLink("Cities") { WorldCityPicker(faceID: faceID) }
+                        NavigationLink("Cities") { WorldCityPicker(faceID: faceID).modifier(SettingsDone()) }
                     }
                     if face.kind == .float {
                         Picker("Drift speed", selection: Binding(
@@ -48,30 +64,38 @@ struct FaceOptions: View {
                         }
                     }
                 }
+                .listRowBackground(theme.rowFill)
 
                 Section("Complications") {
-                    ForEach(Complication.allCases) { complication in
-                        Toggle(complication.displayName, isOn: Binding(
-                            get: { currentFace?.complications.contains(complication) == true },
-                            set: { enabled in app.updateFace(faceID) { config in
-                                config.complications.removeAll { $0 == complication }
-                                if enabled { config.complications.append(complication) }
-                            } }
-                        ))
-                    }
+                    Toggle("Date", isOn: Binding(
+                        get: { currentFace.map { $0.showDate || $0.complications.contains(.date) } ?? false },
+                        set: { value in app.updateFace(faceID) { config in
+                            config.showDate = value
+                            config.complications.removeAll { $0 == .date }
+                        } }
+                    ))
+                    Toggle("Next Alarm", isOn: Binding(
+                        get: { currentFace?.displaysNextAlarm ?? true },
+                        set: { value in app.updateFace(faceID) { $0.showsNextAlarm = value } }
+                    ))
+                    Toggle("Weather", isOn: Binding(
+                        get: { currentFace?.complications.contains(.weather) == true },
+                        set: { enabled in app.updateFace(faceID) { config in
+                            config.complications.removeAll { $0 == .weather }
+                            if enabled { config.complications.append(.weather) }
+                        } }
+                    ))
                 }
-
-                Section {
-                    Button("Duplicate version") { app.addFace(face.duplicated()) }
-                        .disabled(app.settings.clockFaces.count >= SettingsLimits.maxClockFaces)
-                    Button("Delete version", role: .destructive) {
-                        app.removeFace(faceID)
-                        dismiss()
-                    }
-                    .disabled(app.settings.clockFaces.count == 1)
-                }
+                .listRowBackground(theme.rowFill)
             }
-            .navigationTitle(face.kind.displayName)
+            .scrollContentBackground(.hidden)
+        }
+    }
+
+    @ViewBuilder
+    private var useFaceButton: some View {
+        if faceID != app.faceID {
+            InstrumentButton("Use This Face", style: .accent) { app.selectFace(faceID) }
         }
     }
 

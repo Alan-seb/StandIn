@@ -29,6 +29,7 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     var photoIntervalSeconds: Int
     var showsPhotoTime: Bool
+    var softPortraitEdges: Bool
     var pixelShiftEnabled: Bool
     var snoozeMinutes: Int
     var alarms: [StandInAlarm]
@@ -55,6 +56,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         lastFaceID: UUID? = nil,
         photoIntervalSeconds: Int = 30,
         showsPhotoTime: Bool = false,
+        softPortraitEdges: Bool = true,
         pixelShiftEnabled: Bool = true,
         snoozeMinutes: Int = 9,
         alarms: [StandInAlarm] = [],
@@ -79,6 +81,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.lastFaceID = lastFaceID
         self.photoIntervalSeconds = photoIntervalSeconds
         self.showsPhotoTime = showsPhotoTime
+        self.softPortraitEdges = softPortraitEdges
         self.pixelShiftEnabled = pixelShiftEnabled
         self.snoozeMinutes = snoozeMinutes
         self.alarms = alarms
@@ -92,14 +95,14 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     // MARK: - Defaults
 
-    /// New-install faces: Digital (white) · Analog · World · Solar · Float (DESIGN §12).
+    /// Accent choices from the reference board. Previously saved faces keep their settings.
     static var defaultFaces: [FaceConfig] {
         [
-            FaceConfig(kind: .digital, color: .white, showDate: true),
-            FaceConfig(kind: .analog, color: .white, showDate: true),
-            FaceConfig(kind: .world, color: .white, showDate: true),
-            FaceConfig(kind: .solar, color: .white, showDate: false),
-            FaceConfig(kind: .float, color: .white, showDate: false)
+            FaceConfig(kind: .digital, color: .orange, showDate: true),
+            FaceConfig(kind: .analog, color: .orange, showDate: true),
+            FaceConfig(kind: .world, color: .cyan, showDate: false, use24Hour: true),
+            FaceConfig(kind: .solar, color: .orange, showDate: true),
+            FaceConfig(kind: .float, color: .purple, showDate: true)
         ]
     }
 
@@ -107,8 +110,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Media Library permission that should be asked just-in-time.
     static var defaultStacks: [StackConfig] {
         [
-            StackConfig(widgets: [.date, .weather, .calendar, .clock, .timer, .stopwatch], accent: .white),
-            StackConfig(widgets: [.battery, .monthCalendar], accent: .orange)
+            StackConfig(widgets: [.date, .weather, .calendar, .clock, .timer, .stopwatch], accent: .orange),
+            StackConfig(widgets: [.battery, .monthCalendar], accent: .green)
         ]
     }
 
@@ -204,6 +207,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         photoIntervalSeconds = try container.decodeIfPresent(Int.self, forKey: .photoIntervalSeconds) ?? fallback.photoIntervalSeconds
         pixelShiftEnabled = try container.decodeIfPresent(Bool.self, forKey: .pixelShiftEnabled) ?? fallback.pixelShiftEnabled
         showsPhotoTime = try container.decodeIfPresent(Bool.self, forKey: .showsPhotoTime) ?? fallback.showsPhotoTime
+        softPortraitEdges = try container.decodeIfPresent(Bool.self, forKey: .softPortraitEdges) ?? fallback.softPortraitEdges
         snoozeMinutes = try container.decodeIfPresent(Int.self, forKey: .snoozeMinutes) ?? fallback.snoozeMinutes
         alarms = (try? container.decode([StandInAlarm].self, forKey: .alarms)) ?? []
         musicControlsEnabled = (try? container.decode(Bool.self, forKey: .musicControlsEnabled)) ?? false

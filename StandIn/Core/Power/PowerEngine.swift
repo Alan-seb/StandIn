@@ -25,6 +25,12 @@ final class PowerEngine {
     /// Recomputed by `AppState` whenever location or the day changes.
     var solarDayProvider: SolarDayProvider
 
+    func guardSecondsRemaining(at date: Date) -> Int {
+        guard let started = guardWarningStartedAt else { return 0 }
+        let remaining = PowerLevels.guardWarningSeconds - max(0, date.timeIntervalSince(started))
+        return max(0, Int(remaining.rounded(.up)))
+    }
+
     var isSleeping: Bool { state == .sleeping }
     var currentBrightness: Double { brightness.current }
 

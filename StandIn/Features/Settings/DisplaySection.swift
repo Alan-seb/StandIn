@@ -8,7 +8,7 @@ struct DisplaySection: View {
     private var face: FaceConfig { app.selectedFace }
 
     var body: some View {
-        Section("Brightness") {
+        Section("Display") {
             HStack(spacing: Metrics.Spacing.medium) {
                 Image(systemName: "sun.min")
                     .foregroundStyle(theme.secondary)
@@ -22,13 +22,26 @@ struct DisplaySection: View {
                 app.updateSettings { $0.preferredBrightness = nil }
             }
             .disabled(app.settings.preferredBrightness == nil)
-            Text("Brightness returns to your system level when StandIn leaves the screen.")
-                .font(Typography.footnote)
-                .foregroundStyle(theme.secondary)
+            NavigationLink {
+                FaceList().modifier(EditTimeout(enabled: true)).modifier(SettingsDone())
+            } label: {
+                LabeledContent { Text("\(app.settings.clockFaces.count) saved").foregroundStyle(theme.rowSecondary) } label: {
+                    Label("Clock Faces", systemImage: "clock")
+                }
+            }
+            NavigationLink {
+                StackList().modifier(EditTimeout(enabled: true)).modifier(SettingsDone())
+            } label: {
+                Label("Widget Stacks", systemImage: "square.stack")
+            }
+            Toggle("Pixel Shift", isOn: Binding(
+                get: { app.settings.pixelShiftEnabled },
+                set: { enabled in app.updateSettings { $0.pixelShiftEnabled = enabled } }
+            ))
         }
+        .listRowBackground(theme.rowFill)
 
-        Section("Clock face") {
-            NavigationLink("Manage clock faces") { FaceList() }
+        Section("Current Clock Face") {
             AccentPicker(selection: Binding(
                 get: { face.color },
                 set: { color in app.updateSelectedFace { $0.color = color } }
@@ -53,6 +66,7 @@ struct DisplaySection: View {
                     .foregroundStyle(theme.secondary)
             }
         }
+        .listRowBackground(theme.rowFill)
     }
 
     private var brightnessBinding: Binding<Double> {

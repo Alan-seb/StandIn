@@ -3,26 +3,22 @@ import SwiftUI
 struct MusicControls: View {
     @Environment(AppState.self) private var app
 
-    var body: some View {
-        HStack(spacing: Metrics.Spacing.small) {
-            control("Previous track", icon: "backward.end.fill") { app.nowPlaying.skip(by: -1) }
-            if app.nowPlaying.playback.isPlaying {
-                control("Pause", icon: "pause.fill") { app.nowPlaying.togglePlayback() }
-            } else {
-                control("Play", icon: "play.fill") { app.nowPlaying.togglePlayback() }
-            }
-            control("Next track", icon: "forward.end.fill") { app.nowPlaying.skip(by: 1) }
-        }
-        .buttonStyle(.plain)
-        .font(Typography.widgetSecondary)
-    }
+    var prominent = false
+    var spaced = false
 
-    private func control(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .frame(width: Metrics.minTouchTarget, height: Metrics.minTouchTarget)
-                .contentShape(Rectangle())
+    var body: some View {
+        let playing = app.nowPlaying.playback.isPlaying
+        HStack(spacing: Metrics.Spacing.small) {
+            InstrumentButton("Previous track", icon: "backward.end.fill", style: .plain,
+                             diameter: Metrics.minTouchTarget, iconOnly: true) { app.nowPlaying.skip(by: -1) }
+            if spaced { Spacer(minLength: 0) }
+            InstrumentButton(playing ? "Pause" : "Play", icon: playing ? "pause.fill" : "play.fill",
+                             style: prominent ? .accent : .plain,
+                             diameter: prominent ? Metrics.playButtonSize : Metrics.minTouchTarget,
+                             iconOnly: true) { app.nowPlaying.togglePlayback() }
+            if spaced { Spacer(minLength: 0) }
+            InstrumentButton("Next track", icon: "forward.end.fill", style: .plain,
+                             diameter: Metrics.minTouchTarget, iconOnly: true) { app.nowPlaying.skip(by: 1) }
         }
-        .accessibilityLabel(label)
     }
 }

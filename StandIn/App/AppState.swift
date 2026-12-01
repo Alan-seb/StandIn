@@ -252,11 +252,11 @@ final class AppState {
         if settings.haptics { UISelectionFeedbackGenerator().selectionChanged() }
     }
 
-    func addFace(_ face: FaceConfig) {
+    func addFace(_ face: FaceConfig, activate: Bool = true) {
         guard settings.clockFaces.count < SettingsLimits.maxClockFaces else { return }
         updateSettings {
             $0.clockFaces.append(face)
-            $0.lastFaceID = face.id
+            if activate { $0.lastFaceID = face.id }
         }
         revealPageDots()
     }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PrivacySection: View {
     @Environment(AppState.self) private var app
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Section("Privacy & gestures") {
@@ -20,7 +21,7 @@ struct PrivacySection: View {
             if !app.privacy.motionIsAvailable {
                 Text("Motion wake is unavailable. Tap the display to wake it.")
                     .font(Typography.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.rowSecondary)
             }
 
             Toggle("Require Face ID for private content", isOn: Binding(
@@ -31,12 +32,13 @@ struct PrivacySection: View {
             if !app.privacy.canAuthenticate {
                 Text("Set up Face ID or a device passcode to enable the privacy lock.")
                     .font(Typography.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.rowSecondary)
             } else if app.privacy.authenticationFailed {
                 Text("Authentication was unsuccessful. You can try again.")
                     .font(Typography.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.rowSecondary)
             }
         }
+        .listRowBackground(theme.rowFill)
     }
 }

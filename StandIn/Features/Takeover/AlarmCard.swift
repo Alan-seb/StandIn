@@ -3,67 +3,61 @@ import SwiftUI
 struct AlarmCard: View {
     @Environment(AppState.self) private var app
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let alarm: StandInAlarm
 
     var body: some View {
-        VStack(spacing: Metrics.Spacing.medium) {
-            if theme.isNight && !reduceMotion && !app.power.isLowPowerMode {
-                heading.phaseAnimator([false, true]) { content, dimmed in
-                    content.opacity(dimmed ? Theme.Opacity.alarmPulseDim : 1)
-                } animation: { _ in
-                    .easeInOut(duration: Motion.alarmPulseHalfPeriod)
-                }
-            } else {
-                heading
-            }
-
+        GeometryReader { geometry in
+            let diameter = min(Metrics.stopButtonSize, max(88, geometry.size.height - 150))
             HStack(spacing: Metrics.Spacing.large) {
-                DisplayButton("Snooze \(app.settings.snoozeMinutes) min") {
-                    Task { await app.alarms.snooze(alarm) }
+                VStack(alignment: .leading, spacing: Metrics.Spacing.small) {
+                    Label("Alarm", systemImage: "bell")
+                        .font(Typography.widgetSecondary.bold())
+                        .foregroundStyle(theme.accent)
+                    SoftClockReadout(parts: ClockText.parts(alarm.date, use24Hour: nil),
+                                     size: Metrics.clockDigitSize(forHeight: geometry.size.height) * 0.82,
+                                     centersTime: false)
+                    Text(alarm.title)
+                        .font(Typography.title)
+                        .foregroundStyle(theme.ink)
+                        .lineLimit(2)
+                        .accessibilityAddTraits(.isHeader)
+                    InstrumentButton("Snooze \(app.settings.snoozeMinutes) min", icon: "moon.zzz") {
+                        Task { await app.alarms.snooze(alarm) }
+                    }
+                    .padding(.top, Metrics.Spacing.small)
+
+                    if let error = app.alarms.error {
+                        Text(error).font(Typography.footnote).foregroundStyle(theme.secondary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button {
                     app.alarms.stop(alarm)
                 } label: {
                     Text("Stop")
+                        .font(Typography.title.bold())
                         .foregroundStyle(theme.background)
-                        .frame(minWidth: Metrics.stopButtonSize, minHeight: Metrics.stopButtonSize)
-                        .padding(.horizontal, Metrics.Spacing.large)
-                        .background(theme.accent, in: Capsule())
+                        .frame(width: diameter, height: diameter)
+                        .background(theme.accentFill, in: Circle())
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Stop alarm")
             }
-            .buttonStyle(.plain)
-            .font(Typography.dateLine)
-            .foregroundStyle(theme.accent)
-
-            if let error = app.alarms.error {
-                Text(error).font(Typography.footnote).foregroundStyle(theme.secondary)
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, Metrics.outerMargin)
         }
-    }
-
-    private var heading: some View {
-        VStack(spacing: Metrics.Spacing.tight) {
-            Text(alarm.date, format: .dateTime.hour().minute())
-                .font(Typography.widgetDisplay)
-                .monospacedDigit()
-            Text(alarm.title)
-                .font(Typography.dateLine)
-                .foregroundStyle(theme.secondary)
-                .lineLimit(1)
-        }
-        .foregroundStyle(theme.primary)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 
 #if DEBUG
-#Preview("Alarm takeover") {
+#Preview("Alarm takeover", traits: .landscapeLeft) {
     let alarm = StandInAlarm(date: .now, title: "Wake up", delivery: .notification)
     AlarmCard(alarm: alarm)
         .environment(AppState.preview(settings: AppSettings(alarms: [alarm])))
+        .environment(\.theme, .normal(accent: .orange))
+        .background(.black)
 }
 #endif

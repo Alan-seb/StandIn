@@ -8,37 +8,33 @@ struct MusicPage: View {
     @State private var showingQueue = false
 
     private var playback: MusicPlayback { app.nowPlaying.playback }
+    private var authorized: Bool { app.settings.musicControlsEnabled && app.nowPlaying.access == .authorized }
+    private var track: MusicTrack? { showingSamples ? sample.track : authorized ? playback.track : nil }
+    private var playing: Bool { showingSamples ? sample.isPlaying : playback.isPlaying }
 
     var body: some View {
-        VStack(spacing: Metrics.Spacing.small) {
-            header
-            Group {
-                if showingQueue {
-                    queue
-                } else if showingSamples {
-                    player(track: sample.track, playing: sample.isPlaying, position: { sample.elapsed })
-                } else if app.settings.musicControlsEnabled && app.nowPlaying.access == .authorized {
-                    if let track = playback.track {
-                        player(track: track, playing: playback.isPlaying, position: app.nowPlaying.currentPosition)
-                    } else {
-                        empty("Nothing playing", detail: "Start a track in Music or try the sample queue.")
-                    }
+        GeometryReader { geometry in
+            let diameter = min(Metrics.musicDialMax, max(1, min(geometry.size.height - 72, geometry.size.width * 0.44)))
+            VStack(spacing: Metrics.Spacing.tight) {
+                header
+                if let track {
+                    playbackLayout(track, diameter: diameter)
+                } else if showingQueue {
+                    MusicQueue(sample: sample, showingSamples: showingSamples, select: playSample)
                 } else {
                     accessPrompt
                 }
+                if app.power.isGuardWarningActive { GuardBanner() }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            if app.power.isGuardWarningActive { GuardBanner() }
+            .padding(.horizontal, Metrics.outerMargin)
         }
-        .padding(.horizontal, Metrics.outerMargin)
         .background {
             theme.background.ignoresSafeArea()
                 .onTapGesture(count: 2) { app.power.toggleNightOverride() }
         }
-        .foregroundStyle(theme.primary)
+        .foregroundStyle(theme.ink)
         .tint(theme.accent)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onDisappear { sample.stop() }
         .onChange(of: app.power.isRunning) { _, running in
             if !running { sample.stop() }
@@ -47,153 +43,130 @@ struct MusicPage: View {
     }
 
     private var header: some View {
-        HStack {
-            if showingQueue || showingSamples {
-                DisplayButton(showingQueue ? "Back" : "Apple Music") {
-                    if showingQueue { showingQueue = false }
-                    else { sample.stop(); showingSamples = false }
+        HStack(spacing: Metrics.Spacing.tight) {
+            if showingSamples && !showingQueue {
+                InstrumentButton("Apple Music", icon: "chevron.left", style: .plain) {
+                    sample.stop()
+                    showingSamples = false
                 }
-            } else {
-                DisplayButton("Up Next") { showingQueue = true }
-                    .disabled(!app.settings.musicControlsEnabled || app.nowPlaying.access != .authorized)
-                    .opacity(app.settings.musicControlsEnabled && app.nowPlaying.access == .authorized ? 1 : 0)
             }
-
             Spacer()
-            Text(showingQueue ? "Up Next" : (showingSamples ? "Sample music" : "Music"))
-                .font(Typography.widgetTitle)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            DisplayButton("Close") { app.setMusicExpanded(false) }
+            if authorized || showingSamples || showingQueue {
+                InstrumentButton(showingQueue ? "Player" : "Up Next", icon: "list.bullet", style: .plain) {
+                    showingQueue.toggle()
+                }
+            }
+            InstrumentButton("Close", icon: "chevron.down", style: .plain) { app.setMusicExpanded(false) }
+                .accessibilityLabel("Close Music")
         }
-        .font(Typography.widgetSecondary)
     }
 
-    private var queue: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.Spacing.tight) {
-                Text("Sample queue · Desk Sessions")
-                    .font(Typography.widgetCaption)
-                    .foregroundStyle(theme.secondary)
-                ForEach(SampleMusicPlayer.titles.indices, id: \.self) { index in
-                    Button {
-                        if app.settings.musicControlsEnabled && app.nowPlaying.playback.isPlaying { app.nowPlaying.togglePlayback() }
-                        showingSamples = true
-                        showingQueue = false
-                        sample.select(index)
-                    } label: {
-                        HStack {
-                            Text(SampleMusicPlayer.titles[index])
-                            Spacer()
-                            if showingSamples && sample.index == index {
-                                Image(systemName: "checkmark")
-                            }
-                        }
-                        .frame(minHeight: Metrics.minTouchTarget)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(showingSamples && sample.index == index ? .isSelected : [])
+    @ViewBuilder
+    private func playbackLayout(_ track: MusicTrack, diameter: CGFloat) -> some View {
+        if playing && app.power.isRunning && !app.power.isSleeping {
+            TimelineView(.periodic(from: .now, by: app.power.showsSeconds ? 1 : 60)) { _ in
+                player(track, elapsed: position, diameter: diameter)
+            }
+        } else {
+            player(track, elapsed: position, diameter: diameter)
+        }
+    }
+
+    private var position: TimeInterval { showingSamples ? sample.elapsed : app.nowPlaying.currentPosition() }
+
+    private func player(_ track: MusicTrack, elapsed: TimeInterval, diameter: CGFloat) -> some View {
+        HStack(spacing: Metrics.Spacing.extraLarge) {
+            MusicProgress(track: track, elapsed: elapsed, playing: playing, diameter: diameter)
+            if showingQueue {
+                MusicQueue(sample: sample, showingSamples: showingSamples, select: playSample)
+            } else {
+                ViewThatFits(in: .vertical) {
+                    controls(track, elapsed: elapsed)
+                    ScrollView { controls(track, elapsed: elapsed) }
                 }
             }
-            .frame(maxWidth: 400)
-            .frame(maxWidth: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func controls(_ track: MusicTrack, elapsed: TimeInterval) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.Spacing.small) {
+            Text((playing ? "Now Playing" : "Paused") + (showingSamples ? " · Sample" : " · Music"))
+                .font(Typography.widgetCaption)
+                .foregroundStyle(theme.secondary)
+            Text(track.title)
+                .font(.system(.title).bold())
+                .lineLimit(2)
+                .accessibilityAddTraits(.isHeader)
+            let detail = [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " — ")
+            if !detail.isEmpty {
+                Text(detail).font(Typography.widgetSecondary).foregroundStyle(theme.secondary).lineLimit(1)
+            }
+            if let error = showingSamples ? sample.error : nil { Text(error).font(Typography.footnote) }
+
+            MusicTimeLabels(elapsed: elapsed, duration: track.duration)
+            MusicTransport(
+                playing: playing,
+                shuffle: showingSamples ? sample.shuffles : playback.shuffle,
+                repeatTrack: showingSamples ? sample.repeatsTrack : playback.repeatTrack,
+                toggle: { if showingSamples { sample.togglePlayback() } else { app.nowPlaying.togglePlayback() } },
+                skip: { if showingSamples { sample.skip(by: $0) } else { app.nowPlaying.skip(by: $0) } },
+                toggleShuffle: { if showingSamples { sample.toggleShuffle() } else { app.nowPlaying.toggleShuffle() } },
+                toggleRepeat: { if showingSamples { sample.toggleRepeat() } else { app.nowPlaying.toggleRepeat() } }
+            )
+            if showingSamples {
+                HStack {
+                    Image(systemName: "speaker.fill").accessibilityHidden(true)
+                    Slider(value: $sample.volume, in: 0...1).accessibilityLabel("Sample volume")
+                    Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+                }
+                .foregroundStyle(theme.secondary)
+                .frame(minHeight: Metrics.minTouchTarget)
+            } else {
+                MusicVolume(tint: theme.accentFill).frame(height: Metrics.minTouchTarget)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var accessPrompt: some View {
-        VStack(spacing: Metrics.Spacing.medium) {
-            if !app.settings.musicControlsEnabled && app.nowPlaying.access != .denied {
-                empty("Music controls are off", detail: "Allow access to control playback from the Music app.")
-            }
-            if app.nowPlaying.access == .denied {
-                Text("Music access is off")
-                    .font(Typography.widgetTitle)
-                DisplayButton("Open Settings") { app.openPermissionSettings() }
+        VStack(spacing: Metrics.Spacing.small) {
+            Image(systemName: "music.note")
+                .font(Typography.widgetIcon)
+                .foregroundStyle(theme.secondary)
+                .accessibilityHidden(true)
+            if authorized {
+                Text("Nothing playing").font(Typography.title).accessibilityAddTraits(.isHeader)
+                Text("Start a track in Apple Music or try the sample queue.").foregroundStyle(theme.secondary)
+            } else if app.nowPlaying.access == .denied {
+                Text("Music access is off").font(Typography.title).accessibilityAddTraits(.isHeader)
+                InstrumentButton("Open Settings", style: .accent) { app.openPermissionSettings() }
             } else {
-                DisplayButton(app.settings.musicControlsEnabled ? "Allow Music access" : "Enable Music controls") {
+                Text("Music controls are off").font(Typography.title).accessibilityAddTraits(.isHeader)
+                Text("Let StandIn show and control what’s playing in Apple Music. You can turn this off in Settings.")
+                    .foregroundStyle(theme.secondary)
+                    .multilineTextAlignment(.center)
+                InstrumentButton("Turn On", style: .accent) {
                     app.updateSettings { $0.musicControlsEnabled = true }
                     Task { await app.nowPlaying.requestAccess() }
                 }
+                .environment(\.theme, .resolved(appearance: theme.appearance, accent: .orange))
             }
-            DisplayButton("Try sample queue") { showingQueue = true }
+            InstrumentButton("Try sample queue", style: .plain) { showingQueue = true }
         }
+        .frame(maxWidth: 400)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func empty(_ title: String, detail: String) -> some View {
-        VStack(spacing: Metrics.Spacing.small) {
-            Text(title).font(Typography.widgetTitle)
-            Text(detail)
-                .font(Typography.widgetSecondary)
-                .foregroundStyle(theme.secondary)
-                .multilineTextAlignment(.center)
-        }
-    }
-
-    private func player(track: MusicTrack, playing: Bool, position: @escaping () -> TimeInterval) -> some View {
-        ViewThatFits(in: .vertical) {
-            playerLayout(track: track, playing: playing, position: position)
-            ScrollView { playerLayout(track: track, playing: playing, position: position) }
-        }
-    }
-
-    private func playerLayout(track: MusicTrack, playing: Bool, position: @escaping () -> TimeInterval) -> some View {
-        HStack(spacing: Metrics.Spacing.large) {
-            if playing && app.power.isRunning && !app.power.isSleeping {
-                TimelineView(.periodic(from: .now, by: app.power.showsSeconds ? 1 : 60)) { _ in
-                    MusicProgress(track: track, elapsed: position())
-                }
-            } else {
-                MusicProgress(track: track, elapsed: position())
-            }
-
-            VStack(alignment: .leading, spacing: Metrics.Spacing.small) {
-                Text(track.title)
-                    .font(Typography.title)
-                    .lineLimit(2)
-                let details = [track.artist, track.album].filter { !$0.isEmpty }
-                ForEach(details.indices, id: \.self) { index in
-                    Text(details[index])
-                        .font(Typography.widgetCaption)
-                        .foregroundStyle(theme.secondary)
-                        .lineLimit(1)
-                }
-                if let error = showingSamples ? sample.error : nil { Text(error) }
-                MusicTransport(
-                    playing: playing,
-                    shuffle: showingSamples ? sample.shuffles : playback.shuffle,
-                    repeatTrack: showingSamples ? sample.repeatsTrack : playback.repeatTrack,
-                    toggle: { if showingSamples { sample.togglePlayback() } else { app.nowPlaying.togglePlayback() } },
-                    skip: { if showingSamples { sample.skip(by: $0) } else { app.nowPlaying.skip(by: $0) } },
-                    toggleShuffle: { if showingSamples { sample.toggleShuffle() } else { app.nowPlaying.toggleShuffle() } },
-                    toggleRepeat: { if showingSamples { sample.toggleRepeat() } else { app.nowPlaying.toggleRepeat() } }
-                )
-                Group {
-                    if showingSamples {
-                        Slider(value: $sample.volume, in: 0...1)
-                            .accessibilityLabel("Sample volume")
-                    } else {
-                        MusicVolume(tint: theme.accent)
-                    }
-                }
-                .frame(maxWidth: 250)
-                .frame(height: Metrics.minTouchTarget)
-                if showingSamples {
-                    DisplayButton("Up Next") { showingQueue = true }
-                }
-            }
-            .frame(maxWidth: 440, alignment: .leading)
-        }
+    private func playSample(_ index: Int) {
+        if authorized && playback.isPlaying { app.nowPlaying.togglePlayback() }
+        showingSamples = true
+        showingQueue = false
+        sample.select(index)
     }
 }
-
 
 #if DEBUG
-#Preview("Music controls off", traits: .landscapeLeft) {
-    MusicPage()
-        .environment(AppState.preview())
-}
-
 #Preview("Music player", traits: .landscapeLeft) {
     let app = AppState.preview(settings: AppSettings(lastPage: SettingsLimits.widgetPage, musicControlsEnabled: true))
     MusicPage()

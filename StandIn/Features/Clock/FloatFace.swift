@@ -16,13 +16,14 @@ struct FloatFace: View {
             speed: config.driftSpeed
         ) : .zero
 
-        Text(ClockText.time(date, config: config))
-            .font(Typography.clockDigits(forHeight: size.height))
-            .monospacedDigit()
-            .foregroundStyle(theme.primary)
-            .lineLimit(1)
-            .minimumScaleFactor(Metrics.widgetTextScale)
-            .frame(maxWidth: size.width * Metrics.floatTextWidthRatio)
-            .offset(offset)
+        VStack(spacing: Metrics.Spacing.small) {
+            SoftClockReadout(parts: ClockText.parts(date, use24Hour: config.use24Hour),
+                             size: Metrics.clockDigitSize(forHeight: size.height) * 0.8)
+            if config.showDate && !config.complications.contains(.date) {
+                Text(ClockText.day(date)).font(Typography.dateLine).foregroundStyle(theme.secondary)
+            }
+        }
+        .frame(maxWidth: size.width * Metrics.floatTextWidthRatio)
+        .offset(offset)
     }
 }

@@ -6,22 +6,23 @@ struct WidgetContent: View {
 
     let kind: WidgetKind
     let date: Date
+    let side: CGFloat
 
     var body: some View {
         Group {
             switch kind {
-            case .clock: ClockWidget(date: date)
+            case .clock: ClockWidget(date: date, side: side)
             case .monthCalendar: MonthCalendarWidget(date: date)
-            case .date: DateWidget(date: date)
+            case .date: DateWidget(date: date, side: side)
             case .weather: WeatherWidget(date: date)
             case .calendar: CalendarWidget(date: date)
-            case .battery: BatteryWidget(battery: app.power.battery)
-            case .timer: TimerWidget()
+            case .battery: BatteryWidget(battery: app.power.battery, side: side)
+            case .timer: TimerWidget(side: side)
             case .stopwatch: StopwatchWidget()
             case .nowPlaying: NowPlayingWidget()
             }
         }
-        .foregroundStyle(theme.accent)
+        .foregroundStyle(theme.ink)
         .tint(theme.accent)
     }
 }

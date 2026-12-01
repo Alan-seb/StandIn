@@ -14,6 +14,8 @@ struct FaceConfig: Codable, Identifiable, Equatable, Sendable {
     var complications: [Complication]
     var worldCities: [WorldCity]?
     var analogNumerals: Bool?
+    var analogDateWindow: Bool?
+    var showsNextAlarm: Bool?
     var floatSpeed: Double?
 
     var cities: [WorldCity] {
@@ -21,6 +23,9 @@ struct FaceConfig: Codable, Identifiable, Equatable, Sendable {
         let selected = (worldCities ?? WorldCity.defaults).filter { seen.insert($0).inserted }
         return selected.isEmpty ? WorldCity.defaults : Array(selected.prefix(WorldCity.limit))
     }
+
+    var displaysNextAlarm: Bool { showsNextAlarm ?? true }
+    var displaysAnalogDateWindow: Bool { analogDateWindow ?? (showDate && !complications.contains(.date)) }
 
     var driftSpeed: Double { min(2, max(0.5, floatSpeed ?? 1)) }
 

@@ -4,20 +4,29 @@ struct WidgetRing: View {
     @Environment(\.theme) private var theme
     let progress: Double
     let value: String
+    var paused = false
+    var diameter: CGFloat = Metrics.widgetRingDiameter
+    var subtitle: String? = nil
 
     var body: some View {
         ZStack {
-            Circle().strokeBorder(theme.cardBorder, lineWidth: Metrics.widgetRingLineWidth)
-            Circle()
-                .inset(by: Metrics.widgetRingLineWidth / 2)
-                .trim(from: 0, to: progress)
-                .stroke(style: StrokeStyle(lineWidth: Metrics.widgetRingLineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Text(value)
-                .font(Typography.widgetDial)
+            DialTicks(progress: progress, paused: paused)
+            VStack(spacing: Metrics.Spacing.small) {
+                Text(value)
+                    .font(.system(size: diameter * 0.25, weight: .semibold, design: .rounded).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(Metrics.widgetTextScale)
+                    .foregroundStyle(paused ? theme.secondary : theme.ink)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(Typography.widgetSecondary)
+                        .foregroundStyle(paused ? theme.accent : theme.secondary)
+                }
+            }
+            .padding(.horizontal, Metrics.Spacing.medium)
         }
-        .frame(width: Metrics.widgetRingDiameter, height: Metrics.widgetRingDiameter)
+        .frame(width: diameter, height: diameter)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(value)
+        .accessibilityLabel(subtitle.map { "\(value), \($0)" } ?? value)
     }
 }

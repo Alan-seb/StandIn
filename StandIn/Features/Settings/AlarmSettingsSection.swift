@@ -2,10 +2,11 @@ import SwiftUI
 
 struct AlarmSettingsSection: View {
     @Environment(AppState.self) private var app
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Section("Alarms & timers") {
-            NavigationLink("Manage alarms") { AlarmList() }
+            NavigationLink("Manage alarms") { AlarmList().modifier(SettingsDone()) }
             Stepper(
                 "Snooze: \(app.settings.snoozeMinutes) min", value: snooze, in: SettingsLimits.snoozeMinutes
             )
@@ -23,6 +24,7 @@ struct AlarmSettingsSection: View {
                 Button("Allow Music access in Settings") { app.openPermissionSettings() }
             }
         }
+        .listRowBackground(theme.rowFill)
     }
 
     private var hasWidget: Bool { app.settings.stacks.contains { $0.widgets.contains(.nowPlaying) } }

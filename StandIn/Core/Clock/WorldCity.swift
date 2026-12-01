@@ -1,7 +1,7 @@
 import Foundation
 
 enum WorldCity: String, Codable, CaseIterable, Identifiable, Sendable {
-    case bengaluru, london, newYork, losAngeles, paris, dubai, singapore, tokyo, sydney
+    case bengaluru, london, newYork, losAngeles, paris, dubai, singapore, tokyo, sydney, hoChiMinhCity, sanFrancisco
 
     static let defaults: [Self] = [.bengaluru, .london, .newYork]
     static let limit = 4
@@ -19,6 +19,8 @@ enum WorldCity: String, Codable, CaseIterable, Identifiable, Sendable {
         case .singapore: return "Singapore"
         case .tokyo: return "Tokyo"
         case .sydney: return "Sydney"
+        case .hoChiMinhCity: return "Ho Chi Minh City"
+        case .sanFrancisco: return "San Francisco"
         }
     }
 
@@ -33,6 +35,8 @@ enum WorldCity: String, Codable, CaseIterable, Identifiable, Sendable {
         case .singapore: return ("Asia/Singapore", 1.35, 103.82)
         case .tokyo: return ("Asia/Tokyo", 35.68, 139.69)
         case .sydney: return ("Australia/Sydney", -33.87, 151.21)
+        case .hoChiMinhCity: return ("Asia/Ho_Chi_Minh", 10.82, 106.63)
+        case .sanFrancisco: return ("America/Los_Angeles", 37.77, -122.42)
         }
     }
 

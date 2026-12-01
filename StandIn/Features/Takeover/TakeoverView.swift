@@ -21,6 +21,7 @@ struct TakeoverView: View {
             }
         }
         .padding(Metrics.Spacing.small)
+        .environment(\.theme, .resolved(appearance: theme.appearance, accent: .orange))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }

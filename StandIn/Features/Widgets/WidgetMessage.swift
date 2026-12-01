@@ -27,17 +27,7 @@ struct WidgetMessage: View {
             }
             .accessibilityElement(children: .combine)
             if let actionTitle, let action {
-                Button(action: action) {
-                    Label {
-                        Text(actionTitle)
-                    } icon: {
-                        if let actionIcon { Image(systemName: actionIcon) }
-                    }
-                    .font(Typography.widgetCaption)
-                    .frame(minWidth: Metrics.minTouchTarget, minHeight: Metrics.minTouchTarget)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                InstrumentButton(actionTitle, icon: actionIcon, style: .accent, action: action)
             }
         }
         .multilineTextAlignment(.center)

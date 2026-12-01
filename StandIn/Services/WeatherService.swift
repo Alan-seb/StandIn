@@ -37,9 +37,9 @@ struct WeatherService: WeatherServicing {
             URLQueryItem(name: "latitude", value: String(format: "%.2f", latitude)),
             URLQueryItem(name: "longitude", value: String(format: "%.2f", longitude)),
             URLQueryItem(name: "current", value: "temperature_2m,weather_code,is_day"),
-            URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min"),
+            URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min,weather_code"),
             URLQueryItem(name: "hourly", value: "temperature_2m"),
-            URLQueryItem(name: "forecast_days", value: "2"),
+            URLQueryItem(name: "forecast_days", value: "4"),
             URLQueryItem(name: "timezone", value: "auto"),
             URLQueryItem(name: "temperature_unit", value: usesFahrenheit ? "fahrenheit" : "celsius")
         ]
@@ -61,15 +61,24 @@ struct WeatherService: WeatherServicing {
             logger.error("Weather decode failed: \(error.localizedDescription, privacy: .public)")
             throw error
         }
-        guard let high = payload.daily.high.first,
-              let low = payload.daily.low.first else {
+        guard let high = payload.daily.high.first ?? nil,
+              let low = payload.daily.low.first ?? nil else {
             throw Failure.incompleteData
         }
 
         let hourKey = String(payload.current.time.prefix(13))
-        let hourly = payload.hourly.time.firstIndex { $0.hasPrefix(hourKey) }.map { index in
-            payload.hourly.temperature.dropFirst(index + 1).prefix(6).compactMap { $0 }
+        let hours = payload.hourly.time.firstIndex { $0.hasPrefix(hourKey) }.map { index in
+            payload.hourly.temperature.dropFirst(index + 1).prefix(6).enumerated().compactMap { offset, value in
+                value.map { (offset: offset + 1, value: $0) }
+            }
         } ?? []
+        let daily = (payload.daily.time ?? []).prefix(4).enumerated().compactMap { index, day -> WeatherSnapshot.ForecastDay? in
+            guard payload.daily.high.indices.contains(index), payload.daily.low.indices.contains(index),
+                  let high = payload.daily.high[index], let low = payload.daily.low[index] else { return nil }
+            let codes = payload.daily.code ?? []
+            return WeatherSnapshot.ForecastDay(localDate: day, high: high, low: low,
+                                               weatherCode: codes.indices.contains(index) ? codes[index] : nil)
+        }
 
         return WeatherSnapshot(
             temperature: payload.current.temperature,
@@ -77,9 +86,11 @@ struct WeatherService: WeatherServicing {
             low: low,
             weatherCode: payload.current.code,
             isDay: payload.current.isDay == 1,
-            hourly: hourly,
+            hourly: hours.map(\.value),
             unitSymbol: unitSymbol,
-            fetchedAt: now
+            fetchedAt: now,
+            daily: daily,
+            hourOffsets: hours.map(\.offset)
         )
     }
 
@@ -105,12 +116,16 @@ struct WeatherService: WeatherServicing {
         }
 
         struct Daily: Decodable {
-            let high: [Double]
-            let low: [Double]
+            let high: [Double?]
+            let low: [Double?]
+            let time: [String]?
+            let code: [Int?]?
 
             enum CodingKeys: String, CodingKey {
                 case high = "temperature_2m_max"
                 case low = "temperature_2m_min"
+                case time
+                case code = "weather_code"
             }
         }
 

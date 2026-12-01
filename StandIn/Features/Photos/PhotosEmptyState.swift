@@ -7,40 +7,54 @@ struct PhotosEmptyState: View {
     let chooseAlbums: () -> Void
 
     var body: some View {
-        VStack(spacing: Metrics.Spacing.medium) {
-            Image(systemName: "photo.on.rectangle.angled")
+        VStack(spacing: Metrics.Spacing.small) {
+            Image(systemName: app.photos.access == .denied ? "lock" : "photo.on.rectangle")
                 .font(Typography.widgetIcon)
                 .foregroundStyle(theme.secondary)
                 .accessibilityHidden(true)
-            Text("Photos")
+            Text(title)
                 .font(Typography.title)
-                .foregroundStyle(theme.primary)
+                .foregroundStyle(theme.ink)
                 .accessibilityAddTraits(.isHeader)
 
             if app.photos.status == .loading {
-                ProgressView("Loading photos…")
+                ProgressView()
                     .tint(theme.accent)
+                    .accessibilityLabel("Loading photos")
             } else {
                 Text(message)
                     .font(Typography.widgetSecondary)
                     .foregroundStyle(theme.secondary)
-                Button("Choose albums in Settings", action: chooseAlbums)
-                    .font(Typography.widgetSecondary)
-                    .foregroundStyle(theme.accent)
-                    .frame(minHeight: Metrics.minTouchTarget)
+                if app.photos.access == .denied {
+                    InstrumentButton("Open Settings") { app.openPermissionSettings() }
+                } else {
+                    InstrumentButton(app.photos.access == .limited ? "Allowed Photos" : "Choose albums",
+                                     style: .accent, action: chooseAlbums)
+                }
             }
         }
         .multilineTextAlignment(.center)
         .padding(Metrics.outerMargin)
+        .environment(\.theme, .resolved(appearance: theme.appearance, accent: .orange))
+    }
+
+    private var title: String {
+        if app.photos.access == .denied { return "Photo access is off" }
+        switch app.photos.status {
+        case .chooseAlbums: return "No albums chosen"
+        case .empty: return "No photos in the selected albums"
+        case .unavailable: return "Photos unavailable"
+        case .loading, .showing: return "Loading photos…"
+        }
     }
 
     private var message: String {
-        if app.photos.access == .denied { return "Photos access is off." }
+        if app.photos.access == .denied { return "Allow StandIn to read your albums in iOS Settings." }
         switch app.photos.status {
-        case .chooseAlbums: return "Choose what to show in your slideshow."
-        case .loading, .showing: return "Loading photos…"
-        case .empty: return "There are no accessible photos in the selected albums."
+        case .chooseAlbums: return "Pick one or more albums to play here, shuffled."
+        case .empty: return "Add photos to your albums, or choose different albums."
         case .unavailable: return "These photos couldn’t be loaded."
+        case .loading, .showing: return ""
         }
     }
 }

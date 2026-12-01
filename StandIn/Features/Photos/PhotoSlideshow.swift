@@ -11,7 +11,7 @@ struct PhotoSlideshow: View {
         ZStack(alignment: .bottomTrailing) {
             ZStack {
                 if let frame = app.photos.frame {
-                    PhotoSlide(image: frame.image, size: size)
+                    PhotoSlide(image: frame.image, size: size, softPortraitEdges: app.settings.softPortraitEdges)
                         .id(frame.id)
                         .transition(.opacity)
                 }
@@ -20,22 +20,20 @@ struct PhotoSlideshow: View {
             .id(allowsCrossfade)
             .accessibilityHidden(true)
 
-            LinearGradient(
-                colors: [.clear, theme.background.opacity(Theme.Opacity.photoChrome)],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: Metrics.photoChromeGradientHeight)
-            .allowsHitTesting(false)
-
             if app.settings.showsPhotoTime {
                 TimelineView(.everyMinute) { timeline in
-                    Text(timeline.date, format: .dateTime.hour().minute())
-                        .monospacedDigit()
-                        .font(Typography.dateLine)
-                        .foregroundStyle(theme.isNight ? theme.primary : Theme.Palette.white.opacity(Theme.Opacity.photoOverlay))
-                        .padding(.horizontal, Metrics.Spacing.small)
-                        .padding(.vertical, Metrics.Spacing.tight)
-                        .background(theme.background, in: Capsule())
+                    VStack(alignment: .trailing, spacing: Metrics.Spacing.tight) {
+                        SoftClockReadout(parts: ClockText.parts(timeline.date, use24Hour: nil), size: 44, mutedColon: true,
+                                         centersTime: false)
+                        Text(ClockText.day(timeline.date))
+                            .font(Typography.widgetCaption)
+                            .foregroundStyle(theme.isNight ? theme.secondary : theme.ink)
+                    }
+                    .padding(.horizontal, Metrics.Spacing.medium)
+                    .padding(.vertical, Metrics.Spacing.small)
+                    .background(theme.background.opacity(Theme.Opacity.photoBacking),
+                                in: RoundedRectangle(cornerRadius: Metrics.Spacing.medium))
+
                 }
                 .padding(.trailing, Metrics.photoOverlayTrailingInset)
                 .padding(.bottom, Metrics.photoOverlayBottomInset)

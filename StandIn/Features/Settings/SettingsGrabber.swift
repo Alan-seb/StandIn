@@ -9,9 +9,9 @@ struct SettingsGrabber: View {
     var body: some View {
         Button(action: action) {
             Capsule()
-                .fill(theme.secondary)
+                .fill(theme.grabber)
                 .frame(width: Metrics.grabberWidth, height: Metrics.grabberHeight)
-                .frame(width: Metrics.minTouchTarget, height: Metrics.minTouchTarget)
+                .frame(width: Metrics.minTouchTarget, height: Metrics.minTouchTarget, alignment: .top)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

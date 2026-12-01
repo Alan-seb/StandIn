@@ -24,14 +24,9 @@ struct ClockPage: View {
         }
         .overlay(alignment: .trailing) {
             if app.clockIsVisible && app.showsFaceDots && app.settings.clockFaces.count > 1 {
-                VStack(spacing: Metrics.pageDotSpacing) {
-                    ForEach(app.settings.clockFaces) { face in
-                        Circle().fill(theme.primary.opacity(face.id == app.faceID ? Theme.Opacity.pageDotActive : Theme.Opacity.pageDotInactive))
-                            .frame(width: Metrics.pageDotSize, height: Metrics.pageDotSize)
-                    }
-                }
-                .padding(.trailing, Metrics.clockFaceInset)
-                .accessibilityHidden(true)
+                PositionRail(count: app.settings.clockFaces.count,
+                             selected: app.settings.clockFaces.firstIndex { $0.id == app.faceID } ?? 0)
+                    .padding(.trailing, Metrics.clockFaceInset)
                 .transition(.opacity)
             }
         }
@@ -54,26 +49,37 @@ struct ClockPage: View {
     private var drifts: Bool { app.canDriftClock && !reduceMotion }
 
     private func clock(at date: Date, size: CGSize) -> some View {
-        VStack(spacing: Metrics.Spacing.small) {
-            Spacer(minLength: 0)
+        let config = app.selectedFace
+        return ZStack {
             face(at: date, size: size)
-            Spacer(minLength: 0)
-            if !app.selectedFace.complications.isEmpty {
-                ClockComplications(config: app.selectedFace, date: date)
-            }
-            if !app.selectedFace.complications.contains(.nextAlarm), let alarm = app.alarms.next {
-                NextAlarmLabel(alarm: alarm)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if config.kind == .digital {
+                ClockComplications(config: config, date: date)
+                    .padding(.horizontal, Metrics.clockFaceInset)
+                    .position(x: size.width / 2, y: size.height * Metrics.clockCenterRatio +
+                              Metrics.clockDigitSize(forHeight: size.height) / 2 + Metrics.Spacing.large)
+            } else if config.kind == .analog {
+                HStack {
+                    ClockComplications(config: config, date: date, layout: .analogDate)
+                    Spacer()
+                    ClockComplications(config: config, date: date, layout: .analogReadouts)
+                }
+                .padding(.horizontal, Metrics.clockFaceInset + Metrics.Spacing.medium)
+            } else if !config.complications.isEmpty || (config.displaysNextAlarm && app.alarms.next != nil) {
+                ClockComplications(config: config, date: date, showsFaceDate: false)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, Metrics.nextAlarmBottomInset)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.bottom, Metrics.nextAlarmBottomInset)
     }
 
     @ViewBuilder
     private func face(at date: Date, size: CGSize) -> some View {
         let config = app.selectedFace
         switch config.kind {
-        case .digital: DigitalFace(config: config, height: size.height, date: date, showsSeconds: showsSeconds)
+        case .digital: DigitalFace(config: config, size: size, date: date, showsSeconds: showsSeconds)
         case .analog: AnalogFace(config: config, date: date, showsSeconds: showsSeconds, size: size)
         case .world: WorldFace(config: config, date: date)
         case .solar: SolarFace(config: config, date: date, size: size)

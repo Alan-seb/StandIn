@@ -16,8 +16,8 @@ final class PreviewPhotoService: PhotoServicing {
     func cancelImageLoad() {}
 
     func image(for id: String, targetSize: CGSize) async -> UIImage? {
-        let symbol = id == "landscape" ? "photo" : "photo.artframe"
-        return UIImage(systemName: symbol)
+        let name = id == "landscape" ? "DesignLandscape" : "DesignPortrait"
+        return UIImage(named: name)
     }
 }
 #endif

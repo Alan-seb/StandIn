@@ -1,11 +1,17 @@
 import AVFoundation
 import Observation
+import UIKit
 
 /// The sample queue is local to the Music page and never replaces the Music app’s queue.
 @MainActor
 @Observable
 final class SampleMusicPlayer: NSObject, AVAudioPlayerDelegate {
-    static let titles = ["Daybreak", "Still Water", "Blue Hour", "Quiet Orbit", "Afterglow"]
+    static let samples: [(title: String, artist: String)] = [
+        ("Low Tide Hours", "Marlow Fen"), ("Paper Lanterns", "Marlow Fen"),
+        ("Slow Weather", "Ada Kestrel"), ("Orchard at Dusk", "The Quiet Hours"),
+        ("Night Ferry", "Ingrid Saltmarsh")
+    ]
+    static let sampleDuration: TimeInterval = 12
 
     private(set) var index = 0
     private(set) var isPlaying = false
@@ -13,16 +19,17 @@ final class SampleMusicPlayer: NSObject, AVAudioPlayerDelegate {
     private(set) var shuffles = false
     private(set) var error: String?
     var volume: Float = 0.8 { didSet { player?.volume = volume } }
+    private let cover = UIImage(named: "SampleAlbumCover")
     private var player: AVAudioPlayer?
-    private var order = Array(titles.indices)
+    private var order = Array(samples.indices)
     var track: MusicTrack {
-        MusicTrack(title: Self.titles[index], artist: "StandIn", album: "Desk Sessions",
-                   duration: player?.duration ?? 12, artwork: nil)
+        MusicTrack(title: Self.samples[index].title, artist: Self.samples[index].artist, album: "Harbour Lights",
+                   duration: player?.duration ?? Self.sampleDuration, artwork: cover)
     }
     var elapsed: TimeInterval { player?.currentTime ?? 0 }
 
     func select(_ index: Int) {
-        guard Self.titles.indices.contains(index) else { return }
+        guard Self.samples.indices.contains(index) else { return }
         player?.stop()
         player = nil
         self.index = index
@@ -59,8 +66,8 @@ final class SampleMusicPlayer: NSObject, AVAudioPlayerDelegate {
 
     func toggleShuffle() {
         shuffles.toggle()
-        order = shuffles ? [index] + Self.titles.indices.filter { $0 != index }.shuffled()
-                         : Array(Self.titles.indices)
+        order = shuffles ? [index] + Self.samples.indices.filter { $0 != index }.shuffled()
+                         : Array(Self.samples.indices)
     }
 
     func toggleRepeat() { repeatsTrack.toggle() }
